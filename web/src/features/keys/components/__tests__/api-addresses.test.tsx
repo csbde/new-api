@@ -147,9 +147,13 @@ it.each([
     renderAddresses(status)
 
     const region = screen.getByRole('region', { name: 'API Addresses' })
-    expect(within(region).getAllByRole('listitem')).toHaveLength(1)
+    const rows = within(region).getAllByRole('listitem')
+    expect(rows).toHaveLength(2)
     expect(within(region).getByText(label)).toBeVisible()
     expect(within(region).getByText(url)).toBeVisible()
+    const v1Url = `${url.replace(/\/+$/, '')}/v1`
+    expect(within(region).getByText('OpenAI compatible (/v1)')).toBeVisible()
+    expect(within(region).getByText(v1Url)).toBeVisible()
     const copy = within(region).getByRole('button', {
       name: `Copy API URL: ${url}`,
     })
@@ -157,6 +161,13 @@ it.each([
     expect(copy).toHaveFocus()
     await user.keyboard('{Enter}')
     expect(writeText).toHaveBeenCalledWith(url)
+
+    await user.click(
+      within(region).getByRole('button', {
+        name: `Copy API URL: ${v1Url}`,
+      })
+    )
+    expect(writeText).toHaveBeenCalledWith(v1Url)
   }
 )
 

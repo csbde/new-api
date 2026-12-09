@@ -41,15 +41,23 @@ export function ApiAddressesBar() {
     (typeof status?.server_address === 'string' &&
       status.server_address.trim()) ||
     ''
-  const addresses = items.length
-    ? items
-    : [
-        {
-          url: serverAddress || window.location.origin,
-          route: serverAddress ? t('Default API address') : t('Current domain'),
-          description: '',
-        },
-      ]
+  const baseAddress = serverAddress || window.location.origin
+  const trimmedBase = baseAddress.replace(/\/+$/, '')
+  const fallbackAddresses = [
+    {
+      url: baseAddress,
+      route: serverAddress ? t('Default API address') : t('Current domain'),
+      description: t('Claude / Gemini / auto-version clients'),
+    },
+  ]
+  if (!/\/v\d+$/i.test(trimmedBase)) {
+    fallbackAddresses.push({
+      url: `${trimmedBase}/v1`,
+      route: t('OpenAI compatible (/v1)'),
+      description: t('OpenAI / Codex / standard clients'),
+    })
+  }
+  const addresses = items.length ? items : fallbackAddresses
 
   return (
     <section
