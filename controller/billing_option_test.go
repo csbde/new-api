@@ -208,6 +208,7 @@ func TestPreConsumePolicyDatabaseMatrix(t *testing.T) {
 			for key, value := range map[string]string{
 				"quota_setting.trust_quota_usd":        "10.5",
 				"quota_setting.pre_consume_multiplier": "1.5",
+				"quota_setting.fallback_model_ratio":   "3.25",
 			} {
 				var response struct{ Success bool }
 				modelManagementRequest(t, UpdateOption, http.MethodPut, "/api/option/", OptionUpdateRequest{Key: key, Value: value}, &response)
@@ -225,15 +226,19 @@ func TestPreConsumePolicyDatabaseMatrix(t *testing.T) {
 			for range 2 {
 				operation_setting.GetQuotaSetting().TrustQuotaUSD = 10
 				operation_setting.GetQuotaSetting().PreConsumeMultiplier = 1
+				operation_setting.GetQuotaSetting().FallbackModelRatio = operation_setting.DefaultFallbackModelRatio
 				require.NoError(t, config.GlobalConfig.LoadFromDB(stored))
 				assert.Equal(t, 10.5, operation_setting.GetQuotaSetting().TrustQuotaUSD)
 				assert.Equal(t, 1.5, operation_setting.GetQuotaSetting().PreConsumeMultiplier)
+				assert.Equal(t, 3.25, operation_setting.GetQuotaSetting().FallbackModelRatio)
 			}
 			for _, tc := range []struct{ key, value string }{
 				{"trust_quota_usd", "-1"}, {"trust_quota_usd", "NaN"}, {"trust_quota_usd", "+Inf"},
 				{"pre_consume_multiplier", "0"}, {"pre_consume_multiplier", "-0.5"},
 				{"pre_consume_multiplier", "NaN"}, {"pre_consume_multiplier", "Inf"},
 				{"pre_consume_multiplier", "1e309"}, {"pre_consume_multiplier", ""},
+				{"fallback_model_ratio", "-1"}, {"fallback_model_ratio", "NaN"},
+				{"fallback_model_ratio", "+Inf"}, {"fallback_model_ratio", "1000001"},
 			} {
 				key := "quota_setting." + tc.key
 				var response struct{ Success bool }

@@ -69,6 +69,17 @@ const quotaSchema = z.object({
     pre_consume_multiplier: z.coerce
       .number({ error: () => i18next.t('Please enter a valid number') })
       .positive({ error: () => i18next.t('Must be greater than 0') }),
+    fallback_model_ratio: z.preprocess(
+      (value) => (value === '' ? undefined : value),
+      z.coerce
+        .number({ error: () => i18next.t('Please enter a valid number') })
+        .min(0, {
+          error: () => i18next.t('Must be greater than or equal to 0'),
+        })
+        .max(1000000, {
+          error: () => i18next.t('Must be less than or equal to 1000000'),
+        })
+    ),
   }),
 })
 
@@ -222,6 +233,42 @@ export function QuotaSettingsSection({
                   <FormMessage />
                 </FormItem>
               )}
+            />
+
+            <FormField
+              control={form.control}
+              name='quota_setting.fallback_model_ratio'
+              render={({ field }) => {
+                const ratioNum = Number(field.value ?? 0)
+                const usdPerMillion = Number.isFinite(ratioNum)
+                  ? (ratioNum * 2).toFixed(2)
+                  : '0.00'
+                return (
+                  <FormItem>
+                    <FormLabel>{t('Fallback model ratio')}</FormLabel>
+                    <FormControl>
+                      <Input
+                        type='number'
+                        min={0}
+                        max={1000000}
+                        step='any'
+                        value={field.value ?? ''}
+                        onChange={field.onChange}
+                        name={field.name}
+                        onBlur={field.onBlur}
+                        ref={field.ref}
+                      />
+                    </FormControl>
+                    <FormDescription>
+                      {t(
+                        'Fallback ratio used for models without a configured price when unpriced models are allowed (equivalent to ${{usd}} / 1M input tokens).',
+                        { usd: usdPerMillion }
+                      )}
+                    </FormDescription>
+                    <FormMessage />
+                  </FormItem>
+                )
+              }}
             />
 
             <FormField

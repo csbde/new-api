@@ -802,3 +802,30 @@ func (s *priceTestReservation) GetPreConsumedQuota() int { return s.held }
 func (s *priceTestReservation) Reserve(quota int) error  { s.held = max(s.held, quota); return nil }
 
 func (s *priceTestReservation) ReserveBeforeSubmit(quota int) error { return s.Reserve(quota) }
+
+func TestFallbackModelRatioConfigurable(t *testing.T) {
+	oldSelfUse := operation_setting.SelfUseModeEnabled
+	oldFallback := operation_setting.GetQuotaSetting().FallbackModelRatio
+	t.Cleanup(func() {
+		operation_setting.SelfUseModeEnabled = oldSelfUse
+		operation_setting.GetQuotaSetting().FallbackModelRatio = oldFallback
+	})
+
+	operation_setting.SelfUseModeEnabled = true
+	operation_setting.GetQuotaSetting().FallbackModelRatio = operation_setting.DefaultFallbackModelRatio
+
+	ratio, ok, _ := ratio_setting.GetModelRatio("totally-unknown-unpriced-model-xyz")
+	require.True(t, ok)
+	assert.Equal(t, 2.5, ratio)
+
+	operation_setting.GetQuotaSetting().FallbackModelRatio = 1.2
+	ratio, ok, _ = ratio_setting.GetModelRatio("totally-unknown-unpriced-model-xyz")
+	require.True(t, ok)
+	assert.Equal(t, 1.2, ratio)
+
+	// Invalid runtime values fall back safely to DefaultFallbackModelRatio.
+	operation_setting.GetQuotaSetting().FallbackModelRatio = -5
+	ratio, ok, _ = ratio_setting.GetModelRatio("totally-unknown-unpriced-model-xyz")
+	require.True(t, ok)
+	assert.Equal(t, operation_setting.DefaultFallbackModelRatio, ratio)
+}

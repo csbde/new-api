@@ -387,7 +387,7 @@ func GetModelRatio(name string) (float64, bool, string) {
 
 	ratio, ok := modelRatioMap.Get(name)
 	if !ok {
-		return 37.5, operation_setting.SelfUseModeEnabled, name
+		return operation_setting.GetFallbackModelRatio(), operation_setting.SelfUseModeEnabled, name
 	}
 	return ratio, true, name
 }
@@ -749,5 +749,5 @@ func GetModelRatioOrPrice(model string) (float64, bool, bool) { // price or rati
 	if success {
 		return modelRatio, false, true
 	}
-	return 37.5, false, false
+	return operation_setting.GetFallbackModelRatio(), false, false
 }
