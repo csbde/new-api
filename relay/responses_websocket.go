@@ -373,7 +373,7 @@ func (s *responsesWSSession) runCall(c *gin.Context, state *responsesWSCallState
 					modelName = nextModel
 					create.Request.Model = nextModel
 					retry.ModelName = nextModel
-					retry.SetRetry(0)
+					retry.SetRetry(-1)
 					common.SetContextKey(c, appconstant.ContextKeyOriginalModel, nextModel)
 					if info != nil && billingPrepared {
 						apiErr = RefundFailedRequestBilling(c, info, apiErr)
@@ -425,7 +425,7 @@ func (s *responsesWSSession) runCall(c *gin.Context, state *responsesWSCallState
 					modelName = nextModel
 					create.Request.Model = nextModel
 					retry.ModelName = nextModel
-					retry.SetRetry(0)
+					retry.SetRetry(-1)
 					common.SetContextKey(c, appconstant.ContextKeyOriginalModel, nextModel)
 					if info != nil && billingPrepared {
 						_ = RefundFailedRequestBilling(c, info, apiErr)

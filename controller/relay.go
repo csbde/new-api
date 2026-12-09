@@ -222,7 +222,8 @@ func Relay(c *gin.Context, relayFormat types.RelayFormat) {
 							c.Set("combo_fallback_index", nextIdx)
 							relayInfo.OriginModelName = nextModel
 							retryParam.ModelName = nextModel
-							retryParam.SetRetry(0)
+							// Set to -1 so the for-loop post-statement IncreaseRetry() resets Retry to 0.
+							retryParam.SetRetry(-1)
 							if relayInfo.Billing != nil {
 								relayInfo.Billing.Refund(c)
 							}
@@ -293,7 +294,8 @@ func Relay(c *gin.Context, relayFormat types.RelayFormat) {
 							c.Set("combo_fallback_index", nextIdx)
 							relayInfo.OriginModelName = nextModel
 							retryParam.ModelName = nextModel
-							retryParam.SetRetry(0)
+							// Set to -1 so the for-loop post-statement IncreaseRetry() resets Retry to 0.
+							retryParam.SetRetry(-1)
 							if relayInfo.Billing != nil {
 								relayInfo.Billing.Refund(c)
 							}
@@ -306,6 +308,10 @@ func Relay(c *gin.Context, relayFormat types.RelayFormat) {
 			}
 			break
 		}
+	}
+
+	if newAPIError == nil && relayInfo.LastError != nil && !c.Writer.Written() {
+		newAPIError = relayInfo.LastError
 	}
 
 	useChannel := c.GetStringSlice("use_channel")

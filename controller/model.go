@@ -289,7 +289,9 @@ func ListModels(c *gin.Context, modelType int) {
 		if modelLimitEnable && !tokenModelLimit[combo.Name] {
 			continue
 		}
-		if slices.ContainsFunc(userOpenAiModels, func(m dto.OpenAIModels) bool { return m.Id == combo.Name }) {
+		if idx := slices.IndexFunc(userOpenAiModels, func(m dto.OpenAIModels) bool { return m.Id == combo.Name }); idx >= 0 {
+			userOpenAiModels[idx].OwnedBy = "combo"
+			userOpenAiModels[idx].SupportedEndpointTypes = service.ComboSupportedEndpointTypes(combo)
 			continue
 		}
 		userOpenAiModels = append(userOpenAiModels, dto.OpenAIModels{
