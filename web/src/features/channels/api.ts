@@ -635,6 +635,17 @@ export async function getMultiKeyStatus(
   }) as Promise<MultiKeyStatusResponse>
 }
 
+export async function getMultiKeyFullKey(
+  channelId: number,
+  keyIndex: number
+): Promise<{ success: boolean; message?: string; data?: { key: string } }> {
+  return manageMultiKeys({
+    channel_id: channelId,
+    action: 'get_key',
+    key_index: keyIndex,
+  }) as Promise<{ success: boolean; message?: string; data?: { key: string } }>
+}
+
 /**
  * Enable a specific key in multi-key channel
  */

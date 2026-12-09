@@ -1275,10 +1275,11 @@ export function ChannelMutateDrawer({
     }
   }, [form, isEditing, multiKeyMode, supportsBatchAddMode])
 
-  // Validate base_url - warn if it ends with /v1 (except OpenAI type 1, which supports /v1 and /v3 etc.)
+  // Validate base_url - warn if it ends with /v1 (except OpenAI type 1 and Advanced Custom type 58)
   useEffect(() => {
     if (
       currentType === 1 ||
+      currentType === CHANNEL_TYPE_ADVANCED_CUSTOM ||
       !currentBaseUrl ||
       !currentBaseUrl.endsWith('/v1')
     ) {
@@ -4728,13 +4729,21 @@ export function ChannelMutateDrawer({
                     </FormControl>
                     {currentType !== CHANNEL_TYPE_TASK_PLUGIN && (
                       <FormDescription>
-                        {currentType === 1
-                          ? t(
+                        {(() => {
+                          if (currentType === 1) {
+                            return t(
                               'Custom API base URL, including the version path (e.g., https://api.openai.com/v1 or https://example.com/v3). Leave empty to use the official OpenAI address.'
                             )
-                          : t(
-                              'Custom API base URL. For official channels, the system has built-in addresses. Only fill this for third-party proxy sites or special endpoints. Do not add /v1 or trailing slash.'
-                            )}
+                          }
+                          if (currentType === CHANNEL_TYPE_ADVANCED_CUSTOM) {
+                            return t(
+                              'Custom API base URL. May include a version path (e.g., https://example.com/v1 or /v3) when route upstream paths omit it.'
+                            )
+                          }
+                          return t(
+                            'Custom API base URL. For official channels, the system has built-in addresses. Only fill this for third-party proxy sites or special endpoints. Do not add /v1 or trailing slash.'
+                          )
+                        })()}
                       </FormDescription>
                     )}
                     {currentType === CHANNEL_TYPE_TASK_PLUGIN &&
@@ -5724,6 +5733,7 @@ export function ChannelMutateDrawer({
         <AdvancedCustomEditorDialog
           open={advancedCustomEditorOpen}
           value={formValues.advanced_custom || ''}
+          baseUrl={currentBaseUrl}
           onOpenChange={setAdvancedCustomEditorOpen}
           onSave={(nextValue) => {
             form.setValue('advanced_custom', nextValue, {

@@ -30,13 +30,14 @@ import {
   AlertCircle,
   X,
   DollarSign,
+  Copy,
+  Check,
 } from 'lucide-react'
 import { useState, useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
 import { ConfirmDialog } from '@/components/confirm-dialog'
-import { CopyButton } from '@/components/copy-button'
 import { StaticDataTable } from '@/components/data-table'
 import { Dialog } from '@/components/dialog'
 import { StatusBadge } from '@/components/status-badge'
@@ -58,6 +59,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from '@/components/ui/tooltip'
+import { useCopyToClipboard } from '@/hooks/use-copy-to-clipboard'
 import { toIntlLocale } from '@/i18n/languages'
 import {
   ADMIN_PERMISSION_ACTIONS,
@@ -74,6 +76,7 @@ import { useAuthStore } from '@/stores/auth-store'
 
 import {
   getMultiKeyStatus,
+  getMultiKeyFullKey,
   enableMultiKey,
   disableMultiKey,
   deleteMultiKey,
@@ -167,6 +170,50 @@ export function MultiKeyManageDialog({
   const [togglingKeyIndices, setTogglingKeyIndices] = useState<
     Record<number, boolean>
   >({})
+  const [copyingKeyIndex, setCopyingKeyIndex] = useState<number | null>(null)
+  const [copiedKeyIndex, setCopiedKeyIndex] = useState<number | null>(null)
+  const { copyToClipboard } = useCopyToClipboard({ notify: true })
+  const copiedTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(
+    undefined
+  )
+
+  useEffect(() => {
+    return () => {
+      if (copiedTimerRef.current) {
+        clearTimeout(copiedTimerRef.current)
+      }
+    }
+  }, [])
+
+  const handleCopyFullKey = async (keyIndex: number) => {
+    if (!currentRow || copyingKeyIndex !== null) return
+    setCopyingKeyIndex(keyIndex)
+    try {
+      const res = await getMultiKeyFullKey(currentRow.id, keyIndex)
+      const fullKey = res.data?.key
+      if (!res.success || !fullKey) {
+        toast.error(
+          translateServerText(t, getServerMessage(res)) ||
+            t('Failed to copy to clipboard')
+        )
+        return
+      }
+      const copied = await copyToClipboard(fullKey)
+      if (copied) {
+        setCopiedKeyIndex(keyIndex)
+        if (copiedTimerRef.current) {
+          clearTimeout(copiedTimerRef.current)
+        }
+        copiedTimerRef.current = setTimeout(() => {
+          setCopiedKeyIndex(null)
+        }, 2000)
+      }
+    } catch (error) {
+      handleServerError(error)
+    } finally {
+      setCopyingKeyIndex(null)
+    }
+  }
 
   // UI state
   const [statusFilter, setStatusFilter] = useState<number | null>(null)
@@ -753,12 +800,33 @@ export function MultiKeyManageDialog({
                         <code className='bg-muted/80 text-foreground truncate rounded px-1.5 py-0.5 font-mono text-xs select-all'>
                           {key.key_preview || '-'}
                         </code>
-                        {key.key_preview && (
-                          <CopyButton
-                            value={key.key_preview}
+                        {canEditSensitive && key.key_preview && (
+                          <Button
+                            variant='ghost'
+                            size='icon'
                             className='h-6 w-6 shrink-0'
-                            iconClassName='h-3 w-3'
-                          />
+                            disabled={copyingKeyIndex === key.index}
+                            onClick={() => handleCopyFullKey(key.index)}
+                            aria-label={
+                              copiedKeyIndex === key.index
+                                ? t('Copied')
+                                : t('Copy to clipboard')
+                            }
+                          >
+                            {(() => {
+                              if (copyingKeyIndex === key.index) {
+                                return (
+                                  <Loader2 className='h-3 w-3 animate-spin' />
+                                )
+                              }
+                              if (copiedKeyIndex === key.index) {
+                                return (
+                                  <Check className='text-success h-3 w-3' />
+                                )
+                              }
+                              return <Copy className='h-3 w-3' />
+                            })()}
+                          </Button>
                         )}
                       </div>
                     ),

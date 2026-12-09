@@ -89,6 +89,7 @@ import {
   ADVANCED_CUSTOM_TEMPLATE_OPTIONS,
   type AdvancedCustomAuthMode,
   buildAdvancedCustomAuth,
+  buildAdvancedCustomPreviewUrl,
   createAdvancedCustomConfig,
   createAdvancedCustomManagementRoute,
   createAdvancedCustomRoute,
@@ -99,6 +100,7 @@ import {
   getAdvancedCustomModelRuleKind,
   getAdvancedCustomManagementRoute,
   getAdvancedCustomRegexModelPattern,
+  hasDuplicateVersionPrefixInAdvancedCustomUrl,
   getAdvancedCustomTemplateConfig,
   getAdvancedCustomUpstreamPathPlaceholder,
   getDefaultAdvancedCustomIncomingPath,
@@ -112,6 +114,7 @@ import {
   validateAdvancedCustomConfig,
   replaceAdvancedCustomForwardingRoutes,
   replaceAdvancedCustomManagementRoute,
+  stripLeadingVersionPrefixFromUpstreamPath,
 } from '../../lib/advanced-custom'
 import type {
   AdvancedCustomAuthType,
@@ -123,6 +126,7 @@ import type {
 type AdvancedCustomEditorDialogProps = {
   open: boolean
   value: string
+  baseUrl?: string
   onOpenChange: (open: boolean) => void
   onSave: (value: string) => void
 }
@@ -256,6 +260,7 @@ function buildRouteGroups(
 export function AdvancedCustomEditorDialog({
   open,
   value,
+  baseUrl,
   onOpenChange,
   onSave,
 }: AdvancedCustomEditorDialogProps) {
@@ -875,6 +880,7 @@ export function AdvancedCustomEditorDialog({
                 <CollapsibleContent className='border-t'>
                   <RouteGroupEditor
                     group={routeGroup}
+                    baseUrl={baseUrl}
                     usedIncomingPaths={usedIncomingPaths}
                     validationError={validationError}
                     hideHeader
@@ -1122,6 +1128,7 @@ function ManagementRouteEditor({
 
 function RouteGroupEditor({
   group,
+  baseUrl,
   usedIncomingPaths,
   validationError,
   hideHeader = false,
@@ -1133,6 +1140,7 @@ function RouteGroupEditor({
   onRouteChange,
 }: {
   group: AdvancedCustomRouteGroup
+  baseUrl?: string
   usedIncomingPaths: ReadonlySet<string>
   validationError: ReturnType<typeof validateAdvancedCustomConfig>
   hideHeader?: boolean
@@ -1280,6 +1288,7 @@ function RouteGroupEditor({
             <RouteEditor
               key={routeRow.routeKey}
               route={routeRow.route}
+              baseUrl={baseUrl}
               index={routeRow.index}
               errorMessage={routeErrorMessage}
               canMoveUp={canMoveUp}
@@ -1300,6 +1309,7 @@ function RouteGroupEditor({
 
 function RouteEditor({
   route,
+  baseUrl,
   index,
   errorMessage,
   canMoveUp,
@@ -1312,6 +1322,7 @@ function RouteEditor({
   onRemove,
 }: {
   route: AdvancedCustomRoute
+  baseUrl?: string
   index: number
   errorMessage?: string
   canMoveUp: boolean
@@ -1531,6 +1542,52 @@ function RouteEditor({
               incomingPath
             )}
           />
+          {(() => {
+            const previewUrl = buildAdvancedCustomPreviewUrl(
+              baseUrl,
+              route.upstream_path
+            )
+            const hasDuplicateVersion =
+              hasDuplicateVersionPrefixInAdvancedCustomUrl(
+                baseUrl,
+                route.upstream_path
+              )
+            if (!previewUrl && !hasDuplicateVersion) return null
+            return (
+              <div className='space-y-1 pt-0.5'>
+                {previewUrl && (
+                  <p className='text-muted-foreground font-mono text-[11px] break-all'>
+                    {t('Request URL preview: {{url}}', { url: previewUrl })}
+                  </p>
+                )}
+                {hasDuplicateVersion && (
+                  <div className='text-destructive flex flex-wrap items-center gap-1.5 text-[11px]'>
+                    <span>
+                      {t(
+                        'Base URL already includes a version path; upstream path should omit the version prefix.'
+                      )}
+                    </span>
+                    <Button
+                      type='button'
+                      variant='link'
+                      size='sm'
+                      className='h-auto p-0 text-[11px] underline'
+                      onClick={() =>
+                        onChange({
+                          upstream_path:
+                            stripLeadingVersionPrefixFromUpstreamPath(
+                              route.upstream_path
+                            ),
+                        })
+                      }
+                    >
+                      {t('Remove version prefix')}
+                    </Button>
+                  </div>
+                )}
+              </div>
+            )
+          })()}
           <p className='text-muted-foreground text-xs leading-relaxed lg:hidden'>
             {t(upstreamPathDescriptionKey)}
           </p>

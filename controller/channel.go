@@ -2434,6 +2434,23 @@ func ManageMultiKeys(c *gin.Context) {
 		common.ApiSuccessT(c, "Added {{count}} keys", addedCount, map[string]any{"count": addedCount})
 		return
 
+	case "get_key":
+		if request.KeyIndex == nil {
+			common.ApiErrorT(c, "Key index is required")
+			return
+		}
+		keys := channel.GetKeys()
+		if *request.KeyIndex < 0 || *request.KeyIndex >= len(keys) {
+			common.ApiErrorT(c, "Invalid key index")
+			return
+		}
+		c.JSON(http.StatusOK, gin.H{
+			"success": true,
+			"message": "",
+			"data":    gin.H{"key": keys[*request.KeyIndex]},
+		})
+		return
+
 	default:
 		common.ApiErrorT(c, "Unsupported operation")
 		return
@@ -2441,7 +2458,7 @@ func ManageMultiKeys(c *gin.Context) {
 }
 
 func multiKeyActionRequiresSensitiveWrite(action string) bool {
-	return action == "delete_key" || action == "delete_disabled_keys" || action == "add_keys"
+	return action == "delete_key" || action == "delete_disabled_keys" || action == "add_keys" || action == "get_key"
 }
 
 // OllamaPullModel 拉取 Ollama 模型

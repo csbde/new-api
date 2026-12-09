@@ -258,4 +258,50 @@ func TestMultiKeyAddKeysAndAutoUpgrade(t *testing.T) {
 	require.Nil(t, middleware.SetupContextForSelectedChannel(cTest, storedAfterAdd, "gpt-4o-mini", 1))
 	assert.Equal(t, "key-two", common.GetContextKeyString(cTest, constant.ContextKeyChannelKey))
 	assert.Equal(t, 1, common.GetContextKeyInt(cTest, constant.ContextKeyChannelMultiKeyIndex))
+
+	// 6. Test get_key returns the full key for authorized callers and rejects invalid index
+	idx := 1
+	getKeyPayload, err := common.Marshal(MultiKeyManageRequest{
+		ChannelId: channel.Id,
+		Action:    "get_key",
+		KeyIndex:  &idx,
+	})
+	require.NoError(t, err)
+	recGetKey := httptest.NewRecorder()
+	cGetKey, _ := gin.CreateTestContext(recGetKey)
+	cGetKey.Set("id", root.Id)
+	cGetKey.Set("role", common.RoleRootUser)
+	cGetKey.Request = httptest.NewRequest(http.MethodPost, "/api/channel/multi_key", bytes.NewReader(getKeyPayload))
+	cGetKey.Request.Header.Set("Content-Type", "application/json")
+	ManageMultiKeys(cGetKey)
+
+	var getKeyResp struct {
+		Success bool `json:"success"`
+		Data    struct {
+			Key string `json:"key"`
+		} `json:"data"`
+	}
+	require.NoError(t, common.Unmarshal(recGetKey.Body.Bytes(), &getKeyResp))
+	require.True(t, getKeyResp.Success, recGetKey.Body.String())
+	assert.Equal(t, "key-two", getKeyResp.Data.Key)
+
+	badIdx := 99
+	badPayload, err := common.Marshal(MultiKeyManageRequest{
+		ChannelId: channel.Id,
+		Action:    "get_key",
+		KeyIndex:  &badIdx,
+	})
+	require.NoError(t, err)
+	recBad := httptest.NewRecorder()
+	cBad, _ := gin.CreateTestContext(recBad)
+	cBad.Set("id", root.Id)
+	cBad.Set("role", common.RoleRootUser)
+	cBad.Request = httptest.NewRequest(http.MethodPost, "/api/channel/multi_key", bytes.NewReader(badPayload))
+	cBad.Request.Header.Set("Content-Type", "application/json")
+	ManageMultiKeys(cBad)
+	var badResp struct {
+		Success bool `json:"success"`
+	}
+	require.NoError(t, common.Unmarshal(recBad.Body.Bytes(), &badResp))
+	assert.False(t, badResp.Success)
 }

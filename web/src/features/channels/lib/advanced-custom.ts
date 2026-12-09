@@ -329,7 +329,62 @@ export const ADVANCED_CUSTOM_TEMPLATE_OPTIONS: AdvancedCustomTemplateOption[] =
         advanced_routes: createGeminiNativeRoutes(),
       },
     },
+    {
+      value: 'openai_chat_and_responses_via_chat',
+      label: 'OpenAI Chat + Responses via Chat (versioned base URL)',
+      config: {
+        advanced_routes: [
+          {
+            incoming_path: '/v1/chat/completions',
+            upstream_path: '/chat/completions',
+            converter: 'none',
+            auth: bearerHeaderAuth(),
+          },
+          {
+            incoming_path: '/v1/responses',
+            upstream_path: '/chat/completions',
+            converter: 'openai_responses_to_openai_chat_completions',
+            auth: bearerHeaderAuth(),
+          },
+        ],
+      },
+    },
   ]
+
+const VERSION_SEGMENT_END_RE = /\/v\d+$/i
+const VERSION_SEGMENT_START_RE = /^\/v\d+(?=\/|$)/i
+
+export function buildAdvancedCustomPreviewUrl(
+  baseUrl: string | undefined,
+  upstreamPath: string | undefined
+): string {
+  const path = (upstreamPath || '').trim()
+  if (!path) return ''
+  if (/^https?:\/\//i.test(path)) return path
+  const base = (baseUrl || '').trim().replace(/\/+$/, '')
+  const rel = path.replace(/^\/+/, '')
+  if (!base) return `/${rel}`
+  return `${base}/${rel}`
+}
+
+export function hasDuplicateVersionPrefixInAdvancedCustomUrl(
+  baseUrl: string | undefined,
+  upstreamPath: string | undefined
+): boolean {
+  const base = (baseUrl || '').trim().replace(/\/+$/, '')
+  const path = (upstreamPath || '').trim()
+  if (!base || !path || /^https?:\/\//i.test(path)) return false
+  return VERSION_SEGMENT_END_RE.test(base) && VERSION_SEGMENT_START_RE.test(path)
+}
+
+export function stripLeadingVersionPrefixFromUpstreamPath(
+  upstreamPath: string | undefined
+): string {
+  const path = (upstreamPath || '').trim()
+  if (!path) return ''
+  const stripped = path.replace(VERSION_SEGMENT_START_RE, '')
+  return stripped.startsWith('/') ? stripped : `/${stripped}`
+}
 
 export function cloneAdvancedCustomConfig(
   config: AdvancedCustomConfig
