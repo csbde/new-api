@@ -199,10 +199,30 @@ export type RequestPluginAdminStep = {
   findings?: { rule: string; category?: string; count: number }[]
 }
 
+export interface ComboFallbackStep {
+  from: string
+  to: string
+  reason?: string
+}
+
+export interface ComboRoutingAdminInfo {
+  combo_name: string
+  strategy: string
+  selected_model?: string
+  decision_source?: string
+  decision_model?: string
+  confidence?: number
+  reason?: string
+  fallback_steps?: ComboFallbackStep[]
+  fusion_panels?: string[]
+  fusion_judge?: string
+}
+
 export interface LogOtherData {
   admin_info?: {
     request_policy?: PolicyEvent[]
     request_plugins?: RequestPluginAdminStep[]
+    combo_routing?: ComboRoutingAdminInfo
     is_multi_key?: boolean
     multi_key_index?: number
     use_channel?: number[]

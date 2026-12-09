@@ -55,7 +55,7 @@ func Distribute() func(c *gin.Context) {
 			// Select a channel for the user
 			// check token model mapping
 			modelLimitEnable := common.GetContextKeyBool(c, constant.ContextKeyTokenModelLimitEnabled)
-			if modelLimitEnable {
+			if modelLimitEnable && !service.IsInternalComboContext(c.Request.Context()) {
 				s, ok := common.GetContextKey(c, constant.ContextKeyTokenModelLimit)
 				if !ok {
 					// token model limit is empty, all models are not allowed
@@ -67,8 +67,12 @@ func Distribute() func(c *gin.Context) {
 				if !ok {
 					tokenModelLimit = map[string]bool{}
 				}
-				if !TokenModelLimitAllows(tokenModelLimit, modelRequest.Model) {
-					abortWithOpenAiMessage(c, http.StatusForbidden, i18n.T(c, i18n.MsgDistributorTokenModelForbidden, map[string]any{"Model": modelRequest.Model}))
+				limitCheckModel := modelRequest.Model
+				if origCombo := c.GetString("original_combo_model"); origCombo != "" {
+					limitCheckModel = origCombo
+				}
+				if !TokenModelLimitAllows(tokenModelLimit, limitCheckModel) {
+					abortWithOpenAiMessage(c, http.StatusForbidden, i18n.T(c, i18n.MsgDistributorTokenModelForbidden, map[string]any{"Model": limitCheckModel}))
 					return
 				}
 			}
@@ -97,36 +101,37 @@ func Distribute() func(c *gin.Context) {
 				}
 			}
 		}
-		if c.GetHeader("X-Internal-Combo") == "" {
+		if resolvedComboModel := c.GetString("combo_resolved_model"); resolvedComboModel != "" {
+			modelRequest.Model = resolvedComboModel
+		} else if c.GetHeader("X-Internal-Combo") == "" {
 			if combo, isCombo := service.GetComboByName(modelRequest.Model); isCombo && combo.Status == model.ComboStatusEnabled {
 				usingGroup := common.GetContextKeyString(c, constant.ContextKeyUsingGroup)
-				if combo.HasGroup(usingGroup) {
+				if !combo.HasGroup(usingGroup) {
+					logger.LogDebug(c, "combo routing: combo %q skipped for group %q", combo.Name, usingGroup)
+				} else {
+					sourceModel := modelRequest.Model
 					c.Set("active_combo", combo)
-					c.Set("original_combo_model", modelRequest.Model)
-					switch combo.Strategy {
-					case model.ComboStrategyFusion:
+					c.Set("original_combo_model", sourceModel)
+					prompt := ""
+					if combo.Strategy == model.ComboStrategySmartRouter {
+						prompt = extractPromptFromContext(c)
+					}
+					targetModel, isFusion := service.ResolveComboModel(c.Request.Context(), c, combo, prompt)
+					if isFusion {
+						if !isFusionSupportedPath(c.Request.URL.Path) {
+							abortWithOpenAiMessage(c, http.StatusBadRequest, "fusion combo strategy is not supported for this endpoint")
+							return
+						}
 						c.Set("active_fusion_combo", combo)
 						shouldSelectChannel = false
-					case model.ComboStrategyRoundRobin:
-						targetModel := service.ResolveRoundRobin(combo)
-						if targetModel != "" {
-							modelRequest.Model = targetModel
-							rewriteRequestBodyModel(c, targetModel)
-						}
-					case model.ComboStrategySmartRouter:
-						prompt := extractPromptFromContext(c)
-						targetModel := service.ResolveSmartRouter(c.Request.Context(), c, combo, prompt)
-						if targetModel != "" {
-							modelRequest.Model = targetModel
-							rewriteRequestBodyModel(c, targetModel)
-						}
-					case model.ComboStrategyFallback:
-						if len(combo.Models) > 0 {
-							targetModel := combo.Models[0]
-							c.Set("combo_fallback_index", 0)
-							modelRequest.Model = targetModel
-							rewriteRequestBodyModel(c, targetModel)
-						}
+					} else if targetModel != "" {
+						modelRequest.Model = targetModel
+						rewriteRequestBodyModel(c, targetModel)
+					}
+					if combo.Strategy == model.ComboStrategyFusion {
+						logger.LogInfo(c, common.LogText("combo routing: combo %q strategy=fusion group=%q panels=%s", combo.Name, usingGroup, strings.Join(combo.Models, ", ")))
+					} else {
+						logger.LogInfo(c, common.LogText("combo routing: combo %q strategy=%s group=%q %s -> %s", combo.Name, combo.Strategy, usingGroup, sourceModel, modelRequest.Model))
 					}
 				}
 			}
@@ -856,6 +861,18 @@ func rewriteRequestBodyModel(c *gin.Context, targetModel string) {
 	c.Request.ContentLength = int64(len(newBytes))
 }
 
+func isFusionSupportedPath(path string) bool {
+	if path == "/v1/chat/completions" || path == "/v1/completions" || path == "/pg/chat/completions" ||
+		path == "/v1/responses" || path == "/v1/messages" {
+		return true
+	}
+	if (strings.HasPrefix(path, "/v1beta/models/") || strings.HasPrefix(path, "/v1/models/")) &&
+		!strings.Contains(path, "embed") {
+		return true
+	}
+	return false
+}
+
 func extractPromptFromContext(c *gin.Context) string {
 	storage, err := common.GetBodyStorage(c)
 	if err != nil {
@@ -869,19 +886,5 @@ func extractPromptFromContext(c *gin.Context) string {
 	if err := common.Unmarshal(raw, &data); err != nil {
 		return ""
 	}
-	if msgs, ok := data["messages"].([]any); ok && len(msgs) > 0 {
-		for i := len(msgs) - 1; i >= 0; i-- {
-			if mObj, ok := msgs[i].(map[string]any); ok {
-				if role, _ := mObj["role"].(string); role == "user" {
-					if cStr, ok := mObj["content"].(string); ok {
-						return cStr
-					}
-				}
-			}
-		}
-	}
-	if p, ok := data["prompt"].(string); ok {
-		return p
-	}
-	return ""
+	return service.ExtractPromptFromRequestMap(data)
 }

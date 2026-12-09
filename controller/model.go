@@ -297,7 +297,7 @@ func ListModels(c *gin.Context, modelType int) {
 			Object:                 "model",
 			Created:                int(combo.CreatedTime),
 			OwnedBy:                "combo",
-			SupportedEndpointTypes: []types.EndpointType{types.EndpointTypeOpenAI, types.EndpointTypeAnthropic},
+			SupportedEndpointTypes: service.ComboSupportedEndpointTypes(combo),
 		})
 	}
 
@@ -383,7 +383,7 @@ func RetrieveModel(c *gin.Context, modelType int) {
 			Object:                 "model",
 			Created:                int(combo.CreatedTime),
 			OwnedBy:                "combo",
-			SupportedEndpointTypes: []types.EndpointType{types.EndpointTypeOpenAI, types.EndpointTypeAnthropic},
+			SupportedEndpointTypes: service.ComboSupportedEndpointTypes(combo),
 		}
 		switch modelType {
 		case constant.ChannelTypeAnthropic:

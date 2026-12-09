@@ -219,6 +219,7 @@ func Relay(c *gin.Context, relayFormat types.RelayFormat) {
 						curIdx := curIdxVal.(int)
 						if nextModel, nextIdx, hasNext := service.GetNextFallbackModel(combo, curIdx); hasNext {
 							logger.LogInfo(c, common.LogText("combo fallback: %s -> %s (reason: %s)", relayInfo.OriginModelName, nextModel, channelErr.Error()))
+							service.RecordComboFallbackStep(c, relayInfo.OriginModelName, nextModel, channelErr.Error())
 							c.Set("combo_fallback_index", nextIdx)
 							relayInfo.OriginModelName = nextModel
 							retryParam.ModelName = nextModel
@@ -289,6 +290,7 @@ func Relay(c *gin.Context, relayFormat types.RelayFormat) {
 						curIdx := curIdxVal.(int)
 						if nextModel, nextIdx, hasNext := service.GetNextFallbackModel(combo, curIdx); hasNext {
 							logger.LogInfo(c, common.LogText("combo fallback on failure: %s -> %s", relayInfo.OriginModelName, nextModel))
+							service.RecordComboFallbackStep(c, relayInfo.OriginModelName, nextModel, newAPIError.Error())
 							c.Set("combo_fallback_index", nextIdx)
 							relayInfo.OriginModelName = nextModel
 							retryParam.ModelName = nextModel

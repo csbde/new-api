@@ -526,6 +526,26 @@ func RouteTaskPluginEndpoint() gin.HandlerFunc {
 			pinEndpoint(c)
 			return
 		}
+		if c.GetHeader("X-Internal-Combo") == "" {
+			if combo, isCombo := service.GetComboByName(request.Model); isCombo && combo.Status == model.ComboStatusEnabled && combo.Strategy != model.ComboStrategyFusion {
+				usingGroup := common.GetContextKeyString(c, constant.ContextKeyUsingGroup)
+				if combo.HasGroup(usingGroup) {
+					sourceModel := request.Model
+					prompt := ""
+					if combo.Strategy == model.ComboStrategySmartRouter {
+						prompt = extractPromptFromContext(c)
+					}
+					if targetModel, _ := service.ResolveComboModel(c.Request.Context(), c, combo, prompt); targetModel != "" {
+						c.Set("active_combo", combo)
+						c.Set("original_combo_model", sourceModel)
+						c.Set("combo_resolved_model", targetModel)
+						request.Model = targetModel
+						rewriteRequestBodyModel(c, targetModel)
+						logger.LogInfo(c, common.LogText("combo routing: combo %q strategy=%s group=%q %s -> %s", combo.Name, combo.Strategy, usingGroup, sourceModel, targetModel))
+					}
+				}
+			}
+		}
 		endpoint, found := lookupTaskPluginEndpoint(generation, c.Request.Method, c.Request.URL.Path, request.Model)
 		if !found {
 			c.Set(contextKeyTaskPluginEndpointModel, *request)

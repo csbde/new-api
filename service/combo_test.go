@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/QuantumNous/new-api/model"
+	"github.com/QuantumNous/new-api/relaykit/types"
 	"github.com/gin-gonic/gin"
 	"github.com/glebarez/sqlite"
 	"github.com/stretchr/testify/assert"
@@ -309,4 +310,155 @@ func TestComboGroupSupport(t *testing.T) {
 	modelsForVip := GetGroupsEnabledModels([]string{"vip"})
 	assert.Contains(t, modelsForVip, "all-group-combo")
 	assert.Contains(t, modelsForVip, "vip-combo")
+}
+
+func TestExtractPromptAndConversationFromRequestMap(t *testing.T) {
+	tests := []struct {
+		name             string
+		body             map[string]any
+		wantPrompt       string
+		wantConversation string
+	}{
+		{
+			name: "openai chat messages",
+			body: map[string]any{
+				"messages": []any{
+					map[string]any{"role": "system", "content": "Be brief"},
+					map[string]any{"role": "user", "content": "Hello chat"},
+				},
+			},
+			wantPrompt:       "Hello chat",
+			wantConversation: "system: Be brief\nuser: Hello chat",
+		},
+		{
+			name: "claude block content messages",
+			body: map[string]any{
+				"messages": []any{
+					map[string]any{
+						"role": "user",
+						"content": []any{
+							map[string]any{"type": "text", "text": "Part 1"},
+							map[string]any{"type": "text", "text": "Part 2"},
+						},
+					},
+				},
+			},
+			wantPrompt:       "Part 1\nPart 2",
+			wantConversation: "user: Part 1\nPart 2",
+		},
+		{
+			name: "openai responses string input",
+			body: map[string]any{
+				"instructions": "Respond in JSON",
+				"input":        "Summarize this",
+			},
+			wantPrompt:       "Summarize this",
+			wantConversation: "system: Respond in JSON\nuser: Summarize this",
+		},
+		{
+			name: "openai responses item array input",
+			body: map[string]any{
+				"input": []any{
+					map[string]any{"role": "assistant", "content": "Previous"},
+					map[string]any{
+						"role": "user",
+						"content": []any{
+							map[string]any{"type": "input_text", "text": "Latest question"},
+						},
+					},
+				},
+			},
+			wantPrompt:       "Latest question",
+			wantConversation: "assistant: Previous\nuser: Latest question",
+		},
+		{
+			name: "gemini contents",
+			body: map[string]any{
+				"contents": []any{
+					map[string]any{
+						"role":  "user",
+						"parts": []any{map[string]any{"text": "Hello Gemini"}},
+					},
+				},
+			},
+			wantPrompt:       "Hello Gemini",
+			wantConversation: "user: Hello Gemini",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			assert.Equal(t, tt.wantPrompt, ExtractPromptFromRequestMap(tt.body))
+			assert.Equal(t, tt.wantConversation, ExtractConversationTextFromRequestMap(tt.body))
+		})
+	}
+}
+
+func TestBuildFusionPanelChatRequest(t *testing.T) {
+	orig := map[string]any{
+		"model":        "my-fusion-combo",
+		"instructions": "Be concise",
+		"input":        "Explain Go interfaces",
+		"stream":       true,
+	}
+	req := buildFusionPanelChatRequest(orig, "gpt-4o")
+	assert.Equal(t, "gpt-4o", req["model"])
+	assert.Equal(t, false, req["stream"])
+	msgs, ok := req["messages"].([]map[string]any)
+	require.True(t, ok)
+	require.Len(t, msgs, 2)
+	assert.Equal(t, "system", msgs[0]["role"])
+	assert.Equal(t, "Be concise", msgs[0]["content"])
+	assert.Equal(t, "user", msgs[1]["role"])
+	assert.Equal(t, "Explain Go interfaces", msgs[1]["content"])
+}
+
+func TestComboSupportedEndpointTypesIncludesResponses(t *testing.T) {
+	combo := &model.Combo{
+		Name:     "responses-combo",
+		Strategy: model.ComboStrategyFallback,
+		Models:   []string{"nonexistent-model-for-default-test"},
+	}
+	endpoints := ComboSupportedEndpointTypes(combo)
+	assert.Contains(t, endpoints, types.EndpointTypeOpenAI)
+	assert.Contains(t, endpoints, types.EndpointTypeOpenAIResponse)
+	assert.Contains(t, endpoints, types.EndpointTypeAnthropic)
+}
+
+func TestInternalComboContext(t *testing.T) {
+	base := context.Background()
+	assert.False(t, IsInternalComboContext(base))
+	marked := WithInternalComboContext(base)
+	assert.True(t, IsInternalComboContext(marked))
+}
+
+func TestComboDecisionTraceAdminOnlyLog(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	c, _ := gin.CreateTestContext(httptest.NewRecorder())
+	combo := &model.Combo{
+		Name:     "smart-fallback-combo",
+		Strategy: model.ComboStrategySmartRouter,
+		Models:   []string{"gpt-4o-mini", "gpt-4o"},
+		Settings: &model.ComboStrategySettings{DecisionModel: "gpt-4o-mini"},
+	}
+	c.Set("active_combo", combo)
+	c.Set("original_combo_model", combo.Name)
+
+	logSmartRouterDecision(c, combo, "gpt-4o", 0.92, "decision_model", "complex reasoning")
+	RecordComboFallbackStep(c, "gpt-4o", "claude-3-7-sonnet", "upstream 503")
+
+	other := model.NewLogOther()
+	AppendRelayLogAdminInfo(c, nil, other)
+
+	raw := other.JSONString()
+	assert.Contains(t, raw, `"admin_info"`)
+	assert.Contains(t, raw, `"combo_routing"`)
+	assert.Contains(t, raw, `"smart-fallback-combo"`)
+	assert.Contains(t, raw, `"claude-3-7-sonnet"`)
+	assert.Contains(t, raw, `"upstream 503"`)
+
+	// Ensure user-visible formatting strips admin_info (and combo_routing inside it).
+	logs := []*model.Log{{Other: raw}}
+	model.FormatAdminLogs(logs)
+	assert.Contains(t, logs[0].Other, `"combo_routing"`)
 }

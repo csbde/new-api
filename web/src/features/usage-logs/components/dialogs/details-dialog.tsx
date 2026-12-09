@@ -856,6 +856,100 @@ export function DetailsDialog(props: DetailsDialogProps) {
           </DetailSection>
         )}
 
+        {/* Combo routing decision trace (admin only) */}
+        {props.isAdmin && adminInfo?.combo_routing && (
+          <DetailSection
+            label={t('Combo Routing')}
+            icon={<Route className='size-4' />}
+          >
+            <DetailRow
+              label={t('Combo Name')}
+              value={adminInfo.combo_routing.combo_name}
+              mono
+            />
+            <DetailRow
+              label={t('Strategy')}
+              value={adminInfo.combo_routing.strategy}
+              mono
+            />
+            {adminInfo.combo_routing.selected_model && (
+              <DetailRow
+                label={t('Selected Model')}
+                value={adminInfo.combo_routing.selected_model}
+                mono
+              />
+            )}
+            {adminInfo.combo_routing.decision_source && (
+              <DetailRow
+                label={t('Decision Source')}
+                value={adminInfo.combo_routing.decision_source}
+                mono
+              />
+            )}
+            {adminInfo.combo_routing.decision_model && (
+              <DetailRow
+                label={t('Decision Model')}
+                value={adminInfo.combo_routing.decision_model}
+                mono
+              />
+            )}
+            {typeof adminInfo.combo_routing.confidence === 'number' &&
+              adminInfo.combo_routing.confidence > 0 && (
+                <DetailRow
+                  label={t('Confidence')}
+                  value={adminInfo.combo_routing.confidence.toFixed(2)}
+                  mono
+                />
+              )}
+            {adminInfo.combo_routing.reason && (
+              <DetailRow
+                label={t('Reason')}
+                value={adminInfo.combo_routing.reason}
+              />
+            )}
+            {adminInfo.combo_routing.fusion_panels &&
+              adminInfo.combo_routing.fusion_panels.length > 0 && (
+                <DetailRow
+                  label={t('Fusion Panels')}
+                  value={adminInfo.combo_routing.fusion_panels.join(', ')}
+                  mono
+                />
+              )}
+            {adminInfo.combo_routing.fusion_judge && (
+              <DetailRow
+                label={t('Judge Model')}
+                value={adminInfo.combo_routing.fusion_judge}
+                mono
+              />
+            )}
+            {adminInfo.combo_routing.fallback_steps &&
+              adminInfo.combo_routing.fallback_steps.length > 0 && (
+                <div className='space-y-1 pt-1'>
+                  <div className='text-muted-foreground text-xs'>
+                    {t('Fallback Trace')}
+                  </div>
+                  <div className='space-y-1'>
+                    {adminInfo.combo_routing.fallback_steps.map((step) => (
+                      <div
+                        key={`${step.from}-${step.to}-${step.reason ?? ''}`}
+                        className='bg-muted/50 rounded px-2 py-1 text-xs'
+                      >
+                        <span className='font-mono'>
+                          {step.from} {'->'} {step.to}
+                        </span>
+                        {step.reason && (
+                          <span className='text-muted-foreground ml-1.5 wrap-break-word'>
+                            ({step.reason})
+                          </span>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+          </DetailSection>
+        )}
+
         {/* Quota saturation marker (admin only) */}
         {props.isAdmin && adminInfo?.request_policy?.length ? (
           <DetailSection

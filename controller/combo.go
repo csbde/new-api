@@ -224,22 +224,12 @@ func RelayFusion(c *gin.Context, format types.RelayFormat, combo *model.Combo) {
 	if s, ok := reqMap["stream"].(bool); ok {
 		isStream = s
 	}
-
-	// Extract prompt text
-	var userPrompt string
-	if msgs, ok := reqMap["messages"].([]any); ok && len(msgs) > 0 {
-		var parts []string
-		for _, m := range msgs {
-			if mObj, ok := m.(map[string]any); ok {
-				role := mObj["role"]
-				content := mObj["content"]
-				parts = append(parts, fmt.Sprintf("%v: %v", role, content))
-			}
-		}
-		userPrompt = strings.Join(parts, "\n")
-	} else if p, ok := reqMap["prompt"].(string); ok {
-		userPrompt = p
+	if format == types.RelayFormatGemini && strings.Contains(c.Request.URL.Path, ":streamGenerateContent") {
+		isStream = true
 	}
+
+	// Extract prompt text across OpenAI Chat, Responses, Claude, and Gemini formats
+	userPrompt := service.ExtractConversationTextFromRequestMap(reqMap)
 
 	// 1. Run all panel models in parallel
 	logger.LogInfo(c, common.LogText("fusion combo %s: executing %d panel models in parallel", combo.Name, len(combo.Models)))
@@ -281,19 +271,66 @@ func RelayFusion(c *gin.Context, format types.RelayFormat, combo *model.Combo) {
 	}
 
 	synthesisPrompt := service.BuildFusionSynthesisPrompt(userPrompt, results, customPrompt)
+	judgeUserInstruction := "Please deliver the synthesized final response based on the above guidelines."
 
-	judgeMessages := []map[string]string{
-		{"role": "system", "content": synthesisPrompt},
-		{"role": "user", "content": "Please deliver the synthesized final response based on the above guidelines."},
+	judgePath := "/v1/chat/completions"
+	var judgePayload map[string]any
+	switch format {
+	case types.RelayFormatOpenAIResponses:
+		judgePath = "/v1/responses"
+		judgePayload = map[string]any{
+			"model":        judgeModel,
+			"instructions": synthesisPrompt,
+			"input":        judgeUserInstruction,
+			"stream":       isStream,
+		}
+		if combo.Settings != nil && combo.Settings.Temperature > 0 {
+			judgePayload["temperature"] = combo.Settings.Temperature
+		}
+	case types.RelayFormatClaude:
+		judgePath = "/v1/messages"
+		maxTokens := 4096
+		if mt, ok := reqMap["max_tokens"].(float64); ok && int(mt) > 0 {
+			maxTokens = int(mt)
+		}
+		judgePayload = map[string]any{
+			"model":       judgeModel,
+			"system":      synthesisPrompt,
+			"messages":    []map[string]string{{"role": "user", "content": judgeUserInstruction}},
+			"max_tokens":  maxTokens,
+			"stream":      isStream,
+			"temperature": temperature,
+		}
+	case types.RelayFormatGemini:
+		if isStream {
+			judgePath = fmt.Sprintf("/v1beta/models/%s:streamGenerateContent?alt=sse", judgeModel)
+		} else {
+			judgePath = fmt.Sprintf("/v1beta/models/%s:generateContent", judgeModel)
+		}
+		judgePayload = map[string]any{
+			"systemInstruction": map[string]any{
+				"parts": []map[string]string{{"text": synthesisPrompt}},
+			},
+			"contents": []map[string]any{
+				{
+					"role":  "user",
+					"parts": []map[string]string{{"text": judgeUserInstruction}},
+				},
+			},
+		}
+	default:
+		judgePayload = map[string]any{
+			"model": judgeModel,
+			"messages": []map[string]string{
+				{"role": "system", "content": synthesisPrompt},
+				{"role": "user", "content": judgeUserInstruction},
+			},
+			"stream":      isStream,
+			"temperature": temperature,
+		}
 	}
 
-	reqMap["model"] = judgeModel
-	reqMap["messages"] = judgeMessages
-	reqMap["stream"] = isStream
-	reqMap["temperature"] = temperature
-	delete(reqMap, "prompt")
-
-	judgeBytes, err := common.Marshal(reqMap)
+	judgeBytes, err := common.Marshal(judgePayload)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to build judge request"})
 		return
@@ -307,7 +344,7 @@ func RelayFusion(c *gin.Context, format types.RelayFormat, combo *model.Combo) {
 
 	logger.LogInfo(c, common.LogText("fusion combo %s: running judge model %s (stream=%v)", combo.Name, judgeModel, isStream))
 
-	judgeReq := httptest.NewRequestWithContext(c.Request.Context(), http.MethodPost, c.Request.URL.Path, bytes.NewReader(judgeBytes))
+	judgeReq := httptest.NewRequestWithContext(service.WithInternalComboContext(c.Request.Context()), http.MethodPost, judgePath, bytes.NewReader(judgeBytes))
 	judgeReq.Header.Set("Content-Type", "application/json")
 	if c.Request != nil {
 		judgeReq.Header.Set("Authorization", c.Request.Header.Get("Authorization"))

@@ -18,6 +18,7 @@ import (
 	appconstant "github.com/QuantumNous/new-api/constant"
 	appdto "github.com/QuantumNous/new-api/dto"
 	"github.com/QuantumNous/new-api/i18n"
+	"github.com/QuantumNous/new-api/logger"
 	"github.com/QuantumNous/new-api/middleware"
 	appmodel "github.com/QuantumNous/new-api/model"
 	"github.com/QuantumNous/new-api/pkg/jsplugin"
@@ -117,14 +118,15 @@ type responsesWSSession struct {
 
 	// These fields belong to the serial request worker and describe the actual
 	// established connection. Per-request token/user data is never stored here.
-	lastResponseID  string
-	lockedModel     string
-	lockedChannelID int
-	lockedGroup     string
-	lockedKey       string
-	lockedKeyIndex  int
-	lockedContext   map[appconstant.ContextKey]any
-	lockedRoute     dto.AdvancedCustomRoute
+	lastResponseID      string
+	lockedModel         string
+	lockedResolvedModel string
+	lockedChannelID     int
+	lockedGroup         string
+	lockedKey           string
+	lockedKeyIndex      int
+	lockedContext       map[appconstant.ContextKey]any
+	lockedRoute         dto.AdvancedCustomRoute
 }
 
 func ResponsesWebSocketHelper(c *gin.Context, client *websocket.Conn, runner ResponsesWSRequestRunner) *types.NewAPIError {
@@ -299,6 +301,46 @@ func (s *responsesWSSession) runCall(c *gin.Context, state *responsesWSCallState
 	}
 	service.GetChannelConstraints(c).AddFilter(appdto.ChannelFilter{Kind: appdto.FilterRequestPath, RequestPath: c.Request.URL.Path})
 
+	clientModelName := modelName
+	if s.lockedChannelID == 0 {
+		if c.GetHeader("X-Internal-Combo") == "" {
+			if combo, isCombo := service.GetComboByName(modelName); isCombo && combo.Status == appmodel.ComboStatusEnabled {
+				usingGroup := common.GetContextKeyString(c, appconstant.ContextKeyUsingGroup)
+				if combo.HasGroup(usingGroup) {
+					prompt := ""
+					if combo.Strategy == appmodel.ComboStrategySmartRouter {
+						if storage, err := common.GetBodyStorage(c); err == nil {
+							if raw, err := storage.Bytes(); err == nil && len(raw) > 0 {
+								var reqMap map[string]any
+								if common.Unmarshal(raw, &reqMap) == nil {
+									prompt = service.ExtractPromptFromRequestMap(reqMap)
+								}
+							}
+						}
+					}
+					targetModel, isFusion := service.ResolveComboModel(c.Request.Context(), c, combo, prompt)
+					if isFusion {
+						return newResponsesWSInvalidRequestError(errors.New("fusion combo strategy is not supported on responses websocket"))
+					}
+					if targetModel != "" {
+						c.Set("active_combo", combo)
+						c.Set("original_combo_model", clientModelName)
+						modelName = targetModel
+						create.Request.Model = targetModel
+						common.SetContextKey(c, appconstant.ContextKeyOriginalModel, targetModel)
+						logger.LogInfo(c, common.LogText("combo routing: combo %q strategy=%s group=%q %s -> %s", combo.Name, combo.Strategy, usingGroup, clientModelName, targetModel))
+					}
+				}
+			}
+		}
+	} else {
+		if s.lockedResolvedModel != "" {
+			modelName = s.lockedResolvedModel
+			create.Request.Model = modelName
+			common.SetContextKey(c, appconstant.ContextKeyOriginalModel, modelName)
+		}
+	}
+
 	if s.lockedChannelID != 0 {
 		if apiErr = s.restoreConnectionContext(c, modelName); apiErr != nil {
 			return apiErr
@@ -327,6 +369,19 @@ func (s *responsesWSSession) runCall(c *gin.Context, state *responsesWSCallState
 			var channel *appmodel.Channel
 			channel, apiErr = selectResponsesWSChannel(c, modelName, retry)
 			if apiErr != nil {
+				if nextModel, ok := advanceResponsesWSComboFallback(c, modelName, apiErr.Error()); ok {
+					modelName = nextModel
+					create.Request.Model = nextModel
+					retry.ModelName = nextModel
+					retry.SetRetry(0)
+					common.SetContextKey(c, appconstant.ContextKeyOriginalModel, nextModel)
+					if info != nil && billingPrepared {
+						apiErr = RefundFailedRequestBilling(c, info, apiErr)
+						info = nil
+						billingPrepared = false
+					}
+					continue
+				}
 				return apiErr
 			}
 			service.AppendUsedChannel(c, channel.Id)
@@ -366,6 +421,20 @@ func (s *responsesWSSession) runCall(c *gin.Context, state *responsesWSCallState
 				if decision.Action == "retry" {
 					continue
 				}
+				if nextModel, ok := advanceResponsesWSComboFallback(c, modelName, apiErr.Error()); ok {
+					modelName = nextModel
+					create.Request.Model = nextModel
+					retry.ModelName = nextModel
+					retry.SetRetry(0)
+					common.SetContextKey(c, appconstant.ContextKeyOriginalModel, nextModel)
+					if info != nil && billingPrepared {
+						_ = RefundFailedRequestBilling(c, info, apiErr)
+						info = nil
+						billingPrepared = false
+					}
+					apiErr = nil
+					continue
+				}
 				return apiErr
 			}
 			if !s.setTarget(target) {
@@ -375,7 +444,7 @@ func (s *responsesWSSession) runCall(c *gin.Context, state *responsesWSCallState
 				state.closeCode = websocket.CloseInternalServerErr
 				return types.NewError(err, types.ErrorCodeBadResponse, types.ErrOptionWithSkipRetry())
 			}
-			s.lockedModel, s.lockedChannelID, s.lockedGroup = modelName, channel.Id, info.UsingGroup
+			s.lockedModel, s.lockedResolvedModel, s.lockedChannelID, s.lockedGroup = clientModelName, modelName, channel.Id, info.UsingGroup
 			s.lockedKey, s.lockedKeyIndex = info.ApiKey, info.ChannelMultiKeyIndex
 			s.lockedRoute, _ = connectionOtherSettings(c, channel).AdvancedCustom.MatchPathForModel(c.Request.URL.Path, modelName)
 			s.lockedContext = make(map[appconstant.ContextKey]any)
@@ -1108,4 +1177,31 @@ func selectResponsesWSChannel(c *gin.Context, modelName string, retryParam *serv
 		return nil, err
 	}
 	return channel, nil
+}
+
+func advanceResponsesWSComboFallback(c *gin.Context, currentModel, reason string) (string, bool) {
+	val, exists := c.Get("active_combo")
+	if !exists {
+		return "", false
+	}
+	combo, ok := val.(*appmodel.Combo)
+	if !ok || combo.Strategy != appmodel.ComboStrategyFallback {
+		return "", false
+	}
+	curIdxVal, hasIdx := c.Get("combo_fallback_index")
+	if !hasIdx {
+		return "", false
+	}
+	curIdx, ok := curIdxVal.(int)
+	if !ok {
+		return "", false
+	}
+	nextModel, nextIdx, hasNext := service.GetNextFallbackModel(combo, curIdx)
+	if !hasNext {
+		return "", false
+	}
+	c.Set("combo_fallback_index", nextIdx)
+	service.RecordComboFallbackStep(c, currentModel, nextModel, reason)
+	logger.LogInfo(c, common.LogText("combo fallback: %s -> %s (reason: %s)", currentModel, nextModel, reason))
+	return nextModel, true
 }

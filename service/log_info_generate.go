@@ -72,6 +72,17 @@ func AppendRelayLogAdminInfo(ctx *gin.Context, relayInfo *relaycommon.RelayInfo,
 		return
 	}
 	other.SetAdmin("use_channel", ctx.GetStringSlice("use_channel"))
+	if trace := GetComboDecisionTrace(ctx); trace != nil {
+		other.SetAdmin("combo_routing", trace)
+	} else if comboModel := ctx.GetString("original_combo_model"); comboModel != "" {
+		trace := &ComboDecisionTrace{ComboName: comboModel}
+		if val, exists := ctx.Get("active_combo"); exists {
+			if combo, ok := val.(*model.Combo); ok {
+				trace.Strategy = combo.Strategy
+			}
+		}
+		other.SetAdmin("combo_routing", trace)
+	}
 	if relayInfo != nil {
 		if billingModel := relayInfo.GetBillingModelName(); billingModel != "" && billingModel != relayInfo.OriginModelName {
 			other.SetAdmin("billing_model", billingModel)
