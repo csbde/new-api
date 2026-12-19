@@ -10,32 +10,31 @@ import (
 )
 
 type smtpAutoAuth struct {
-	username   string
-	password   string
-	server     string
-	forceLogin bool
-	mech       string
+	smtpSettings
+	mech string
 }
 
 func AutoSMTPAuth(username, password string) smtp.Auth {
-	return AutoSMTPAuthWithConfig(username, password, SMTPServer, SMTPForceAuthLogin)
+	settings := smtpSettingsSnapshot()
+	settings.username, settings.password = username, password
+	return &smtpAutoAuth{smtpSettings: settings}
 }
 
 func AutoSMTPAuthWithConfig(username, password, server string, forceLogin bool) smtp.Auth {
 	return &smtpAutoAuth{
-		username:   username,
-		password:   password,
-		server:     server,
-		forceLogin: forceLogin,
+		smtpSettings: smtpSettings{
+			username:   username,
+			password:   password,
+			server:     server,
+			forceLogin: forceLogin,
+		},
 	}
 }
 
 func (a *smtpAutoAuth) Start(server *smtp.ServerInfo) (string, []byte, error) {
 	useLoginAuth := a.forceLogin
-	if !useLoginAuth {
-		if isOutlookServer(a.username) || slices.Contains(EmailLoginAuthServerList, a.server) {
-			useLoginAuth = !(server != nil && len(server.Auth) == 1 && smtpServerSupportsAuth(server, "NTLM"))
-		}
+	if !useLoginAuth && (isOutlookServer(a.username) || slices.Contains(EmailLoginAuthServerList, a.server)) {
+		useLoginAuth = !(server != nil && len(server.Auth) == 1 && smtpServerSupportsAuth(server, "NTLM"))
 	}
 	if useLoginAuth {
 		a.mech = "LOGIN"
