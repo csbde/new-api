@@ -64,7 +64,7 @@ export function PluginIntegrityCheck(props: PluginIntegrityCheckProps) {
       aria-label={t('File verification')}
     >
       {!props.compact && (
-        <h3 className='text-sm font-medium'>{t('File verification')}</h3>
+        <h3 className='text-sm font-semibold'>{t('File verification')}</h3>
       )}
       <Alert
         variant={status === 'failed' ? 'destructive' : 'default'}

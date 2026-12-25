@@ -42,6 +42,7 @@ For commercial licensing, please contact support@quantumnous.com
     'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue', sans-serif;
 
   --color-background: var(--background);
+  --color-canvas: var(--canvas);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
   --color-card-foreground: var(--card-foreground);
@@ -96,7 +97,7 @@ For commercial licensing, please contact support@quantumnous.com
 
 :root {
   --radius: 1rem;
-  --app-header-height: 3rem;
+  --app-header-height: 3.5rem;
   /* Static build-channel fallback consumed when JS hasn't booted yet. */
   --app-rev: '2k6e8r7p';
   /* Auto starts with the browser font, including before JS applies the
@@ -104,6 +105,7 @@ For commercial licensing, please contact support@quantumnous.com
   --font-ui-sans: sans-serif;
   --font-body: var(--font-ui-sans);
   --background: oklch(1 0 0);
+  --canvas: color-mix(in oklch, var(--foreground) 4%, var(--background));
   --foreground: oklch(0.145 0 0);
   --card: oklch(1 0 0);
   --card-foreground: oklch(0.145 0 0);

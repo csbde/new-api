@@ -78,7 +78,7 @@ export function TitledCard({
             <div className='min-w-0'>
               <CardTitle
                 className={cn(
-                  'text-lg tracking-tight sm:text-xl',
+                  'text-lg font-semibold tracking-tight sm:text-xl',
                   titleClassName
                 )}
               >

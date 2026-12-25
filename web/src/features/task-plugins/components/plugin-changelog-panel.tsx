@@ -136,7 +136,7 @@ export function PluginChangelogPanel(props: PluginChangelogPanelProps) {
       )}
       {changelog.sections.map((section) => (
         <section key={section.category} className='space-y-2'>
-          <h3 className='font-medium'>{categoryLabels[section.category]}</h3>
+          <h3 className='font-semibold'>{categoryLabels[section.category]}</h3>
           <div lang={changelog.locale}>
             <Markdown baseUrl={changelog.sourceUrl}>
               {section.markdown}

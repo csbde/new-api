@@ -207,7 +207,7 @@ export function HistoryLogCleanup() {
       className='flex min-w-0 flex-col gap-4'
     >
       <div>
-        <h4 id={titleId} className='font-medium'>
+        <h4 id={titleId} className='font-semibold'>
           {t('Clean history logs')}
         </h4>
         <p className='text-muted-foreground mt-1 text-xs'>

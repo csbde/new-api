@@ -91,28 +91,40 @@ export function Combos() {
     switch (strat) {
       case 'fallback':
         return (
-          <Badge variant='outline' className='border-blue-500/40 text-blue-600 dark:text-blue-400 gap-1'>
+          <Badge
+            variant='outline'
+            className='gap-1 border-blue-500/40 text-blue-600 dark:text-blue-400'
+          >
             <GitFork className='h-3 w-3' />
             {t('Fallback')}
           </Badge>
         )
       case 'round_robin':
         return (
-          <Badge variant='outline' className='border-emerald-500/40 text-emerald-600 dark:text-emerald-400 gap-1'>
+          <Badge
+            variant='outline'
+            className='gap-1 border-emerald-500/40 text-emerald-600 dark:text-emerald-400'
+          >
             <Shuffle className='h-3 w-3' />
             {t('Round Robin')}
           </Badge>
         )
       case 'smart_router':
         return (
-          <Badge variant='outline' className='border-purple-500/40 text-purple-600 dark:text-purple-400 gap-1'>
+          <Badge
+            variant='outline'
+            className='gap-1 border-purple-500/40 text-purple-600 dark:text-purple-400'
+          >
             <Zap className='h-3 w-3' />
             {t('Smart Router')}
           </Badge>
         )
       case 'fusion':
         return (
-          <Badge variant='outline' className='border-amber-500/40 text-amber-600 dark:text-amber-400 gap-1'>
+          <Badge
+            variant='outline'
+            className='gap-1 border-amber-500/40 text-amber-600 dark:text-amber-400'
+          >
             <Sparkles className='h-3 w-3' />
             {t('Fusion')}
           </Badge>
@@ -132,12 +144,16 @@ export function Combos() {
         modeLabel = t('Smart Switch')
       }
       return (
-        <div className='text-xs space-y-0.5 text-muted-foreground'>
+        <div className='text-muted-foreground space-y-0.5 text-xs'>
           <div>
-            {t('Decision')}: <span className='font-mono font-medium text-foreground'>{combo.settings?.decision_model || 'default'}</span>
+            {t('Decision')}:{' '}
+            <span className='text-foreground font-mono font-medium'>
+              {combo.settings?.decision_model || 'default'}
+            </span>
           </div>
           <div>
-            {t('Mode')}: <span className='font-medium text-foreground'>{modeLabel}</span>
+            {t('Mode')}:{' '}
+            <span className='text-foreground font-medium'>{modeLabel}</span>
           </div>
         </div>
       )
@@ -145,19 +161,25 @@ export function Combos() {
 
     if (combo.strategy === 'fusion') {
       return (
-        <div className='text-xs space-y-0.5 text-muted-foreground'>
+        <div className='text-muted-foreground space-y-0.5 text-xs'>
           <div>
-            {t('Judge')}: <span className='font-mono font-medium text-foreground'>{combo.settings?.judge_model || combo.models[0]}</span>
+            {t('Judge')}:{' '}
+            <span className='text-foreground font-mono font-medium'>
+              {combo.settings?.judge_model || combo.models[0]}
+            </span>
           </div>
           <div>
-            {t('Panel')}: <span className='font-medium text-foreground'>{combo.models.length} {t('models (parallel)')}</span>
+            {t('Panel')}:{' '}
+            <span className='text-foreground font-medium'>
+              {combo.models.length} {t('models (parallel)')}
+            </span>
           </div>
         </div>
       )
     }
 
     return (
-      <span className='text-xs text-muted-foreground'>
+      <span className='text-muted-foreground text-xs'>
         {combo.models.length} {t('models')}
       </span>
     )
@@ -167,7 +189,7 @@ export function Combos() {
     <SectionPageLayout>
       <SectionPageLayout.Title>
         <div className='flex items-center gap-2'>
-          <Network className='h-6 w-6 text-primary' />
+          <Network className='text-primary h-6 w-6' />
           <span>{t('Combos (Model Routing)')}</span>
         </div>
       </SectionPageLayout.Title>
@@ -187,16 +209,16 @@ export function Combos() {
 
       <SectionPageLayout.Content>
         <div className='space-y-4'>
-          <div className='text-sm text-muted-foreground'>
+          <div className='text-muted-foreground text-sm'>
             {t(
               'Group models under one virtual name, then pick a strategy per combo: Fallback, Round Robin, Smart Router, or Fusion.'
             )}
           </div>
 
-          <div className='flex flex-col sm:flex-row gap-3 items-center justify-between'>
-            <div className='flex items-center gap-2 w-full sm:w-auto flex-1 max-w-sm'>
+          <div className='flex flex-col items-center justify-between gap-3 sm:flex-row'>
+            <div className='flex w-full max-w-sm flex-1 items-center gap-2 sm:w-auto'>
               <div className='relative w-full'>
-                <Search className='absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground' />
+                <Search className='text-muted-foreground absolute top-2.5 left-2.5 h-4 w-4' />
                 <Input
                   value={keyword}
                   onChange={(e) => setKeyword(e.target.value)}
@@ -206,7 +228,7 @@ export function Combos() {
               </div>
             </div>
 
-            <div className='flex items-center gap-2 w-full sm:w-auto'>
+            <div className='flex w-full items-center gap-2 sm:w-auto'>
               <Select
                 value={strategyFilter}
                 onValueChange={(val) => setStrategyFilter(val)}
@@ -214,59 +236,96 @@ export function Combos() {
                 <SelectTrigger className='w-[180px]'>
                   <SelectValue placeholder={t('Filter Strategy')} />
                 </SelectTrigger>
-                <SelectContent className='w-auto min-w-(--anchor-width)' align='start' alignItemWithTrigger={false}>
+                <SelectContent
+                  className='w-auto min-w-(--anchor-width)'
+                  align='start'
+                  alignItemWithTrigger={false}
+                >
                   <SelectItem value='all'>{t('All Strategies')}</SelectItem>
                   <SelectItem value='fallback'>{t('Fallback')}</SelectItem>
-                  <SelectItem value='round_robin'>{t('Round Robin')}</SelectItem>
-                  <SelectItem value='smart_router'>{t('Smart Router')}</SelectItem>
+                  <SelectItem value='round_robin'>
+                    {t('Round Robin')}
+                  </SelectItem>
+                  <SelectItem value='smart_router'>
+                    {t('Smart Router')}
+                  </SelectItem>
                   <SelectItem value='fusion'>{t('Fusion')}</SelectItem>
                 </SelectContent>
               </Select>
 
-              <Button variant='outline' size='icon' onClick={() => refetch()} title={t('Refresh')}>
+              <Button
+                variant='outline'
+                size='icon'
+                onClick={() => refetch()}
+                title={t('Refresh')}
+              >
                 <RotateCw className='h-4 w-4' />
               </Button>
             </div>
           </div>
 
-          <div className='rounded-md border bg-card'>
+          <div className='bg-card rounded-md border'>
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead className='w-[200px]'>{t('Virtual Model Name')}</TableHead>
+                  <TableHead className='w-[200px]'>
+                    {t('Virtual Model Name')}
+                  </TableHead>
                   <TableHead className='w-[130px]'>{t('Strategy')}</TableHead>
                   <TableHead className='w-[140px]'>{t('Groups')}</TableHead>
                   <TableHead>{t('Target Models')}</TableHead>
-                  <TableHead className='w-[180px]'>{t('Configuration')}</TableHead>
-                  <TableHead className='w-[90px] text-center'>{t('Status')}</TableHead>
-                  <TableHead className='w-[100px] text-right'>{t('Actions')}</TableHead>
+                  <TableHead className='w-[180px]'>
+                    {t('Configuration')}
+                  </TableHead>
+                  <TableHead className='w-[90px] text-center'>
+                    {t('Status')}
+                  </TableHead>
+                  <TableHead className='w-[100px] text-right'>
+                    {t('Actions')}
+                  </TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {isLoading && (
                   <TableRow>
-                    <TableCell colSpan={7} className='text-center py-8 text-muted-foreground'>
+                    <TableCell
+                      colSpan={7}
+                      className='text-muted-foreground py-8 text-center'
+                    >
                       {t('Loading combos...')}
                     </TableCell>
                   </TableRow>
                 )}
                 {!isLoading && combos.length === 0 && (
                   <TableRow>
-                    <TableCell colSpan={7} className='text-center py-12 text-muted-foreground'>
-                      {t('No combos found. Click "Create Combo" to add your first routing combo.')}
+                    <TableCell
+                      colSpan={7}
+                      className='text-muted-foreground py-12 text-center'
+                    >
+                      {t(
+                        'No combos found. Click "Create Combo" to add your first routing combo.'
+                      )}
                     </TableCell>
                   </TableRow>
                 )}
-                {!isLoading && combos.length > 0 &&
+                {!isLoading &&
+                  combos.length > 0 &&
                   combos.map((combo) => (
                     <TableRow key={combo.id}>
                       <TableCell className='font-medium'>
                         <div className='flex items-center gap-1.5'>
-                          <span className='font-mono font-semibold'>{combo.name}</span>
-                          <CopyButton value={combo.name} size='icon' variant='ghost' className='h-6 w-6' />
+                          <span className='font-mono font-semibold'>
+                            {combo.name}
+                          </span>
+                          <CopyButton
+                            value={combo.name}
+                            size='icon'
+                            variant='ghost'
+                            className='h-6 w-6'
+                          />
                         </div>
                         {combo.description && (
-                          <div className='text-xs text-muted-foreground mt-0.5 line-clamp-1'>
+                          <div className='text-muted-foreground mt-0.5 line-clamp-1 text-xs'>
                             {combo.description}
                           </div>
                         )}
@@ -276,7 +335,10 @@ export function Combos() {
 
                       <TableCell>
                         {!combo.group || combo.group === 'all' ? (
-                          <Badge variant='outline' className='text-xs text-muted-foreground'>
+                          <Badge
+                            variant='outline'
+                            className='text-muted-foreground text-xs'
+                          >
                             {t('All Groups')}
                           </Badge>
                         ) : (
@@ -286,7 +348,11 @@ export function Combos() {
                               .map((g) => g.trim())
                               .filter(Boolean)
                               .map((g) => (
-                                <Badge key={g} variant='secondary' className='text-xs font-mono py-0.5'>
+                                <Badge
+                                  key={g}
+                                  variant='secondary'
+                                  className='py-0.5 font-mono text-xs'
+                                >
                                   {g}
                                 </Badge>
                               ))}
@@ -297,8 +363,14 @@ export function Combos() {
                       <TableCell>
                         <div className='flex flex-wrap gap-1'>
                           {combo.models.map((m, idx) => (
-                            <Badge key={m} variant='secondary' className='text-xs font-mono py-0.5'>
-                              <span className='opacity-50 mr-1'>{idx + 1}.</span>
+                            <Badge
+                              key={m}
+                              variant='secondary'
+                              className='py-0.5 font-mono text-xs'
+                            >
+                              <span className='mr-1 opacity-50'>
+                                {idx + 1}.
+                              </span>
                               {m}
                             </Badge>
                           ))}
@@ -335,7 +407,7 @@ export function Combos() {
                           <Button
                             variant='ghost'
                             size='icon'
-                            className='h-8 w-8 text-destructive hover:text-destructive'
+                            className='text-destructive hover:text-destructive h-8 w-8'
                             onClick={() => setDeletingCombo(combo)}
                           >
                             <Trash2 className='h-4 w-4' />
@@ -360,9 +432,12 @@ export function Combos() {
           open={Boolean(deletingCombo)}
           onOpenChange={(open) => !open && setDeletingCombo(null)}
           title={t('Delete Combo')}
-          desc={t('Are you sure you want to delete combo "{{name}}"? This action cannot be undone.', {
-            name: deletingCombo?.name,
-          })}
+          desc={t(
+            'Are you sure you want to delete combo "{{name}}"? This action cannot be undone.',
+            {
+              name: deletingCombo?.name,
+            }
+          )}
           destructive
           confirmText={t('Delete')}
           handleConfirm={() => {

@@ -463,7 +463,7 @@ function InstanceEditorDialog(props: RequestPluginInstanceEditorProps) {
           }}
         >
           <section className='space-y-2.5'>
-            <h3 className='text-muted-foreground text-xs font-medium'>
+            <h3 className='text-muted-foreground text-xs font-semibold'>
               {t('Settings')}
             </h3>
             {plugin && showConfigForm && (
@@ -512,7 +512,7 @@ function InstanceEditorDialog(props: RequestPluginInstanceEditorProps) {
           <section className='space-y-2.5'>
             <h3
               id={`${formId}-scope`}
-              className='text-muted-foreground text-xs font-medium'
+              className='text-muted-foreground text-xs font-semibold'
             >
               {t('Where it runs')}
             </h3>

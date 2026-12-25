@@ -938,7 +938,7 @@ export function PaymentSettingsSection({
             <TabsContent value='general' className={paymentTabContentClassName}>
               <div className='space-y-4'>
                 <div>
-                  <h3 className='text-lg font-medium'>
+                  <h3 className='text-lg font-semibold'>
                     {t('General Settings')}
                   </h3>
                   <p className='text-muted-foreground text-sm'>
@@ -1185,7 +1185,7 @@ export function PaymentSettingsSection({
             <TabsContent value='epay' className={paymentTabContentClassName}>
               <div className='space-y-4'>
                 <div>
-                  <h3 className='text-lg font-medium'>{t('Epay Gateway')}</h3>
+                  <h3 className='text-lg font-semibold'>{t('Epay Gateway')}</h3>
                   <p className='text-muted-foreground text-sm'>
                     {t('Configuration for Epay payment integration')}
                   </p>
@@ -1391,7 +1391,9 @@ export function PaymentSettingsSection({
             <TabsContent value='stripe' className={paymentTabContentClassName}>
               <div className='space-y-4'>
                 <div>
-                  <h3 className='text-lg font-medium'>{t('Stripe Gateway')}</h3>
+                  <h3 className='text-lg font-semibold'>
+                    {t('Stripe Gateway')}
+                  </h3>
                   <p className='text-muted-foreground text-sm'>
                     {t('Configuration for Stripe payment integration')}
                   </p>
@@ -1583,7 +1585,9 @@ export function PaymentSettingsSection({
             <TabsContent value='creem' className={paymentTabContentClassName}>
               <div className='space-y-4'>
                 <div>
-                  <h3 className='text-lg font-medium'>{t('Creem Gateway')}</h3>
+                  <h3 className='text-lg font-semibold'>
+                    {t('Creem Gateway')}
+                  </h3>
                   <p className='text-muted-foreground text-sm'>
                     {t('Configuration for Creem payment integration')}
                   </p>

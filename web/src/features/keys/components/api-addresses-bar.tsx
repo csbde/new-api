@@ -66,7 +66,7 @@ export function ApiAddressesBar() {
     >
       <div className='mb-2 flex items-center gap-1.5'>
         <Globe className='text-primary size-3.5 shrink-0' aria-hidden='true' />
-        <h3 className='text-muted-foreground text-xs font-medium'>
+        <h3 className='text-muted-foreground text-xs font-semibold'>
           {t('API Addresses')}
         </h3>
       </div>

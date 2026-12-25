@@ -333,7 +333,7 @@ export function PerformanceSection(props: Props) {
           />
           {/* Disk Cache Settings */}
           <div>
-            <h4 className='font-medium'>{t('Disk Cache Settings')}</h4>
+            <h4 className='font-semibold'>{t('Disk Cache Settings')}</h4>
             <p className='text-muted-foreground mt-1 text-xs'>
               {t(
                 'When enabled, large request bodies are temporarily stored on disk instead of memory, significantly reducing memory usage. SSD recommended.'
@@ -449,7 +449,7 @@ export function PerformanceSection(props: Props) {
 
           {/* System Performance Monitor */}
           <div>
-            <h4 className='font-medium'>
+            <h4 className='font-semibold'>
               {t('System Performance Monitoring')}
             </h4>
             <p className='text-muted-foreground mt-1 text-xs'>
@@ -545,7 +545,7 @@ export function PerformanceSection(props: Props) {
       {/* Performance Stats Dashboard */}
       <div className='space-y-4'>
         <div className='flex items-center gap-2'>
-          <h4 className='font-medium'>{t('Performance Monitor')}</h4>
+          <h4 className='font-semibold'>{t('Performance Monitor')}</h4>
           <Button variant='outline' size='sm' onClick={fetchStats}>
             {t('Refresh Stats')}
           </Button>

@@ -395,7 +395,7 @@ export function PasskeySection(props: PasskeySectionProps) {
           >
             <h4
               id={domainGroupTitleId}
-              className='text-sm font-medium lg:col-span-2'
+              className='text-sm font-semibold lg:col-span-2'
             >
               {t('Passkey domains')}
             </h4>

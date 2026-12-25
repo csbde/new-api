@@ -436,7 +436,7 @@ function SubHeading(props: {
           {props.icon}
         </IconBadge>
       )}
-      <h4 className='text-muted-foreground text-xs font-medium tracking-wide uppercase'>
+      <h4 className='text-muted-foreground text-xs font-semibold tracking-wide uppercase'>
         {props.title}
       </h4>
       {props.status && (
@@ -3142,7 +3142,7 @@ export function ChannelMutateDrawer({
         <div className='space-y-3 border-t pt-4'>
           <div className='flex flex-wrap items-start justify-between gap-2'>
             <div className='space-y-1'>
-              <h4 className='text-sm font-medium'>
+              <h4 className='text-sm font-semibold'>
                 {t('Balance & Usage Query Override')}
               </h4>
               <p className='text-muted-foreground text-xs'>

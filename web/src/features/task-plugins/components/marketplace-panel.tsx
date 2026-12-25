@@ -504,7 +504,7 @@ function MarketplaceSourceSection(props: MarketplaceSourceSectionProps) {
         groups.map((item) => (
           <div key={item.title} className='space-y-2'>
             {item.title && (
-              <h4 className='text-sm font-medium'>{item.title}</h4>
+              <h4 className='text-sm font-semibold'>{item.title}</h4>
             )}
             <div className='grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-3'>
               {item.plugins.map(renderCard)}

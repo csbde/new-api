@@ -280,7 +280,7 @@ function PluginDetailContent(props: { plugin: TaskPluginListItem }) {
                 <section className='space-y-3' aria-label={t('Default')}>
                   {usageProfiles.length > 0 && (
                     <>
-                      <h3 className='text-sm font-medium'>{t('Default')}</h3>
+                      <h3 className='text-sm font-semibold'>{t('Default')}</h3>
                       <PluginModelList models={defaultUsageModels} />
                     </>
                   )}

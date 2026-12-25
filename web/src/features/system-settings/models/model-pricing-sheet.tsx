@@ -868,7 +868,7 @@ export const ModelPricingEditorPanel = forwardRef<
         <div className='border-b p-4'>
           <div className='flex flex-wrap items-start justify-between gap-3'>
             <div className='min-w-0'>
-              <h3 className='truncate text-base font-medium'>
+              <h3 className='truncate text-base font-semibold'>
                 {isEditMode ? t('Edit model pricing') : t('Add model pricing')}
               </h3>
             </div>

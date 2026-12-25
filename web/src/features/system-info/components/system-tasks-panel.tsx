@@ -137,7 +137,7 @@ export function SystemTasksPanel() {
             <div>
               <div className='mb-2 flex items-center justify-between gap-3'>
                 <div>
-                  <h4 className='text-sm font-medium'>{t('Active Tasks')}</h4>
+                  <h4 className='text-sm font-semibold'>{t('Active Tasks')}</h4>
                   <p className='text-muted-foreground mt-0.5 text-xs'>
                     {t('Tasks currently pending or running.')}
                   </p>

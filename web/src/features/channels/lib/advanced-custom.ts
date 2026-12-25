@@ -372,7 +372,9 @@ export function hasDuplicateVersionPrefixInAdvancedCustomUrl(
   const base = (baseUrl || '').trim().replace(/\/+$/, '')
   const path = (upstreamPath || '').trim()
   if (!base || !path || /^https?:\/\//i.test(path)) return false
-  return VERSION_SEGMENT_END_RE.test(base) && VERSION_SEGMENT_START_RE.test(path)
+  return (
+    VERSION_SEGMENT_END_RE.test(base) && VERSION_SEGMENT_START_RE.test(path)
+  )
 }
 
 export function stripLeadingVersionPrefixFromUpstreamPath(

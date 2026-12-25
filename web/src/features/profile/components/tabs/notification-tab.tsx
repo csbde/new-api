@@ -292,7 +292,7 @@ export function NotificationTab({
                 </p>
               </div>
               <div className='bg-muted/50 rounded-lg border p-3 sm:p-4'>
-                <h5 className='mb-1.5 text-sm font-medium sm:mb-2'>
+                <h5 className='mb-1.5 text-sm font-semibold sm:mb-2'>
                   {t('Setup Instructions')}
                 </h5>
                 <ol className='text-muted-foreground space-y-1 text-xs'>
@@ -319,7 +319,7 @@ export function NotificationTab({
 
           {/* Notifications to receive */}
           <div className='space-y-2.5'>
-            <h4 className='text-sm font-medium'>
+            <h4 className='text-sm font-semibold'>
               {t('Notifications to receive')}
             </h4>
             <SettingsControlGroup>
@@ -411,7 +411,7 @@ export function NotificationTab({
       {/* Preferences Section */}
       <div className='space-y-3'>
         <div>
-          <h4 className='text-sm font-medium'>{t('Preferences')}</h4>
+          <h4 className='text-sm font-semibold'>{t('Preferences')}</h4>
           <p className='text-muted-foreground mt-1 text-xs'>
             {t('Configure your account behavior preferences')}
           </p>

@@ -333,7 +333,7 @@ export function PrefillGroupFormDrawer({
 
               <div className='border-border/60 flex flex-col gap-3 border-y py-4'>
                 <div className='flex items-center gap-2'>
-                  <h4 className='text-sm font-medium'>{t('Project')}</h4>
+                  <h4 className='text-sm font-semibold'>{t('Project')}</h4>
                   <StatusBadge
                     label={meta.label}
                     variant={meta.badge}

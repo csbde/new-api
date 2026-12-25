@@ -42,7 +42,7 @@ function ModelChangeList(props: { title: string; models: string[] }) {
   const locale = toIntlLocale(i18n.resolvedLanguage || i18n.language)
   return (
     <section aria-label={props.title} className='min-w-0 space-y-2'>
-      <h3 className='text-sm font-medium'>
+      <h3 className='text-sm font-semibold'>
         {props.title} ({formatNumber(props.models.length, locale)})
       </h3>
       {props.models.length ? (

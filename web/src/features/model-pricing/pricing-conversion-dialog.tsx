@@ -184,7 +184,7 @@ export function PricingConversionDialog(props: {
           </dl>
           <div className='space-y-2 border-t pt-3'>
             <div className='flex items-center justify-between gap-2'>
-              <h4 className='text-sm font-medium'>
+              <h4 className='text-sm font-semibold'>
                 {t('Billing expression')} (USD)
               </h4>
               <CopyButton value={props.preview.expression} />

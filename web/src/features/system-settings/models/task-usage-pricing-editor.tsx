@@ -142,7 +142,7 @@ function TaskBillingPreview(props: TaskBillingPreviewProps) {
   return (
     <div className='bg-muted/30 flex flex-col gap-3 rounded-md border p-3'>
       <div className='flex flex-col gap-1'>
-        <h4 className='text-sm font-medium'>{t('Cost calculator')}</h4>
+        <h4 className='text-sm font-semibold'>{t('Cost calculator')}</h4>
         <p className='text-muted-foreground text-xs'>
           {t(
             'Enter sample usage to estimate the cost. Group and request multipliers are not included.'

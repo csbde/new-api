@@ -320,7 +320,7 @@ export function ChannelHealthSection({
           />
 
           <div className='flex min-w-0 flex-col gap-4'>
-            <h4 className='text-sm font-medium'>
+            <h4 className='text-sm font-semibold'>
               {t('Channel health checks')}
             </h4>
             <SettingsFormGrid>
@@ -489,7 +489,7 @@ export function ChannelHealthSection({
           <Separator />
 
           <div className='flex min-w-0 flex-col gap-4'>
-            <h4 className='text-sm font-medium'>{t('Auto-disable rules')}</h4>
+            <h4 className='text-sm font-semibold'>{t('Auto-disable rules')}</h4>
             <SettingsFormGrid>
               <FormField
                 control={form.control}

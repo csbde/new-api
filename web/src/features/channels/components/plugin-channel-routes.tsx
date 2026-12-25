@@ -56,7 +56,7 @@ export function PluginChannelRoutes(props: PluginChannelRoutesProps) {
             className='text-muted-foreground size-3.5'
             aria-hidden='true'
           />
-          <h4 className='text-muted-foreground text-xs font-medium tracking-wide uppercase'>
+          <h4 className='text-muted-foreground text-xs font-semibold tracking-wide uppercase'>
             {t('Plugin routes')}
           </h4>
         </div>

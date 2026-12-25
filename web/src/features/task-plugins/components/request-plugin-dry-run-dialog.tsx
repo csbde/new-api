@@ -385,7 +385,7 @@ function DryRunResult(props: {
         </Table>
       )}
       <div className='space-y-2'>
-        <h4 className='text-sm font-medium'>{t('Request body')}</h4>
+        <h4 className='text-sm font-semibold'>{t('Request body')}</h4>
         <SourceDiff
           before={props.sentBody}
           after={JSON.stringify(props.result.body ?? null, null, 2)}
@@ -394,7 +394,7 @@ function DryRunResult(props: {
         />
       </div>
       <div className='space-y-2'>
-        <h4 className='text-sm font-medium'>{t('Header changes')}</h4>
+        <h4 className='text-sm font-semibold'>{t('Header changes')}</h4>
         {headerSet.length === 0 && headerRemove.length === 0 ? (
           <p className='text-muted-foreground text-sm'>
             {t('No header changes.')}
@@ -422,7 +422,7 @@ function DryRunResult(props: {
         </p>
       )}
       <div className='space-y-2'>
-        <h4 className='text-sm font-medium'>
+        <h4 className='text-sm font-semibold'>
           {t('What users see in their logs')}
         </h4>
         {props.result.record?.length ? (

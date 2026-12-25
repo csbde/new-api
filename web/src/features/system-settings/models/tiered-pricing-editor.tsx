@@ -837,7 +837,7 @@ function CostEstimator({
       className='bg-muted/30 space-y-3 rounded-md border p-3'
     >
       <div className='space-y-1'>
-        <h4 className='text-sm font-medium'>{t('Token estimator')}</h4>
+        <h4 className='text-sm font-semibold'>{t('Token estimator')}</h4>
         <p className='text-muted-foreground text-xs'>
           {t(
             'Enter token counts to preview the estimated cost (excluding group multipliers).'
@@ -1332,7 +1332,7 @@ export const TieredPricingEditor = memo(function TieredPricingEditor({
         {editorMode === 'visual' && (
           <div className='space-y-3 border-t pt-3'>
             <div className='space-y-1'>
-              <h4 className='text-sm font-medium'>
+              <h4 className='text-sm font-semibold'>
                 {t('Request rule pricing')}
               </h4>
               <p className='text-muted-foreground text-xs'>

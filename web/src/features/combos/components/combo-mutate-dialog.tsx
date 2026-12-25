@@ -1,7 +1,7 @@
+import { useQuery } from '@tanstack/react-query'
 import { ArrowDown, ArrowUp, Plus, X } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useQuery } from '@tanstack/react-query'
 import { toast } from 'sonner'
 
 import { MultiSelect } from '@/components/multi-select'
@@ -271,7 +271,7 @@ export function ComboMutateDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className='sm:max-w-[640px] max-h-[90vh] overflow-y-auto'>
+      <DialogContent className='max-h-[90vh] overflow-y-auto sm:max-w-[640px]'>
         <DialogHeader>
           <DialogTitle>
             {isEdit ? t('Edit Combo') : t('Create Combo')}
@@ -284,7 +284,7 @@ export function ComboMutateDialog({
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className='space-y-4 py-2'>
-          <div className='grid grid-cols-1 sm:grid-cols-2 gap-4'>
+          <div className='grid grid-cols-1 gap-4 sm:grid-cols-2'>
             <div className='space-y-1.5'>
               <Label htmlFor='combo-name'>{t('Combo Name')}</Label>
               <Input
@@ -306,7 +306,7 @@ export function ComboMutateDialog({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent
-                  className='w-auto min-w-(--anchor-width) max-w-[calc(100vw-2rem)]'
+                  className='w-auto max-w-[calc(100vw-2rem)] min-w-(--anchor-width)'
                   align='start'
                   alignItemWithTrigger={false}
                 >
@@ -341,13 +341,13 @@ export function ComboMutateDialog({
             <div className='flex items-center justify-between'>
               <Label>{t('Candidate Models (In Priority / Order)')}</Label>
               {models.length > 0 && (
-                <span className='text-xs font-mono text-muted-foreground'>
+                <span className='text-muted-foreground font-mono text-xs'>
                   {models.length} {t('Models')}
                 </span>
               )}
             </div>
 
-            <div className='grid grid-cols-1 sm:grid-cols-2 gap-2'>
+            <div className='grid grid-cols-1 gap-2 sm:grid-cols-2'>
               <Combobox
                 options={availableModelOptions}
                 onValueChange={(val) => {
@@ -382,23 +382,23 @@ export function ComboMutateDialog({
                   }}
                   disabled={!customModel.trim()}
                 >
-                  <Plus className='h-4 w-4 mr-1' />
+                  <Plus className='mr-1 h-4 w-4' />
                   {t('Add')}
                 </Button>
               </div>
             </div>
 
             {models.length > 0 ? (
-              <div className='space-y-1.5 max-h-[220px] overflow-y-auto p-1.5 rounded-md border bg-muted/20'>
+              <div className='bg-muted/20 max-h-[220px] space-y-1.5 overflow-y-auto rounded-md border p-1.5'>
                 {models.map((m, idx) => (
                   <div
                     key={m}
-                    className='flex items-center justify-between px-2.5 py-1.5 bg-background border rounded-md text-sm gap-2'
+                    className='bg-background flex items-center justify-between gap-2 rounded-md border px-2.5 py-1.5 text-sm'
                   >
-                    <div className='flex items-center gap-2 min-w-0'>
+                    <div className='flex min-w-0 items-center gap-2'>
                       <Badge
                         variant={idx === 0 ? 'default' : 'secondary'}
-                        className='h-5 px-1.5 text-xs font-mono shrink-0'
+                        className='h-5 shrink-0 px-1.5 font-mono text-xs'
                       >
                         #{idx + 1}
                       </Badge>
@@ -406,12 +406,12 @@ export function ComboMutateDialog({
                         {m}
                       </span>
                       {idx === 0 && (
-                        <span className='text-xs text-muted-foreground shrink-0'>
+                        <span className='text-muted-foreground shrink-0 text-xs'>
                           ({t('Primary Model')})
                         </span>
                       )}
                     </div>
-                    <div className='flex items-center gap-0.5 shrink-0'>
+                    <div className='flex shrink-0 items-center gap-0.5'>
                       <Button
                         type='button'
                         variant='ghost'
@@ -450,7 +450,7 @@ export function ComboMutateDialog({
                 ))}
               </div>
             ) : (
-              <p className='text-xs text-muted-foreground'>
+              <p className='text-muted-foreground text-xs'>
                 {t('No candidate models added yet. Please add at least one.')}
               </p>
             )}
@@ -458,15 +458,15 @@ export function ComboMutateDialog({
 
           {/* Strategy Specific Settings */}
           {strategy === 'smart_router' && (
-            <div className='rounded-lg border p-3.5 space-y-3 bg-muted/20'>
-              <div className='font-medium text-sm flex items-center justify-between'>
+            <div className='bg-muted/20 space-y-3 rounded-lg border p-3.5'>
+              <div className='flex items-center justify-between text-sm font-medium'>
                 <span>{t('Smart Router (System One Settings)')}</span>
                 <Badge variant='outline' className='text-xs'>
                   {t('Prompt-Cache Optimized')}
                 </Badge>
               </div>
 
-              <div className='grid grid-cols-1 sm:grid-cols-2 gap-3'>
+              <div className='grid grid-cols-1 gap-3 sm:grid-cols-2'>
                 <div className='space-y-1.5'>
                   <Label htmlFor='smart-decision-model'>
                     {t('Decision Model')}
@@ -479,13 +479,15 @@ export function ComboMutateDialog({
                     placeholder='e.g. gpt-4o-mini'
                     allowCustomValue
                   />
-                  <p className='text-xs text-muted-foreground'>
+                  <p className='text-muted-foreground text-xs'>
                     {t('Fast model to evaluate prompt complexity')}
                   </p>
                 </div>
 
                 <div className='space-y-1.5'>
-                  <Label htmlFor='smart-mode'>{t('Session Stickiness Mode')}</Label>
+                  <Label htmlFor='smart-mode'>
+                    {t('Session Stickiness Mode')}
+                  </Label>
                   <Select
                     value={smartMode}
                     onValueChange={(val) => setSmartMode(val as ComboSmartMode)}
@@ -494,7 +496,7 @@ export function ComboMutateDialog({
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent
-                      className='w-auto min-w-(--anchor-width) max-w-[calc(100vw-2rem)]'
+                      className='w-auto max-w-[calc(100vw-2rem)] min-w-(--anchor-width)'
                       align='start'
                       alignItemWithTrigger={false}
                     >
@@ -515,7 +517,8 @@ export function ComboMutateDialog({
               {smartMode === 'smart_switch' && (
                 <div className='space-y-1.5'>
                   <Label htmlFor='hysteresis-thresh'>
-                    {t('Hysteresis Switching Threshold')} ({hysteresisThreshold})
+                    {t('Hysteresis Switching Threshold')} ({hysteresisThreshold}
+                    )
                   </Label>
                   <Input
                     id='hysteresis-thresh'
@@ -525,10 +528,12 @@ export function ComboMutateDialog({
                     max='0.95'
                     value={hysteresisThreshold}
                     onChange={(e) =>
-                      setHysteresisThreshold(Number.parseFloat(e.target.value) || 0.2)
+                      setHysteresisThreshold(
+                        Number.parseFloat(e.target.value) || 0.2
+                      )
                     }
                   />
-                  <p className='text-xs text-muted-foreground'>
+                  <p className='text-muted-foreground text-xs'>
                     {t(
                       'Confidence threshold needed to switch models, preventing flapping and retaining prompt cache.'
                     )}
@@ -545,22 +550,24 @@ export function ComboMutateDialog({
                   rows={2}
                   value={decisionPrompt}
                   onChange={(e) => setDecisionPrompt(e.target.value)}
-                  placeholder={t('Leave blank to use default routing instructions')}
+                  placeholder={t(
+                    'Leave blank to use default routing instructions'
+                  )}
                 />
               </div>
             </div>
           )}
 
           {strategy === 'fusion' && (
-            <div className='rounded-lg border p-3.5 space-y-3 bg-muted/20'>
-              <div className='font-medium text-sm flex items-center justify-between'>
+            <div className='bg-muted/20 space-y-3 rounded-lg border p-3.5'>
+              <div className='flex items-center justify-between text-sm font-medium'>
                 <span>{t('Fusion Settings')}</span>
                 <Badge variant='outline' className='text-xs'>
                   {t('N+1 Calls (Parallel + Judge)')}
                 </Badge>
               </div>
 
-              <div className='grid grid-cols-1 sm:grid-cols-2 gap-3'>
+              <div className='grid grid-cols-1 gap-3 sm:grid-cols-2'>
                 <div className='space-y-1.5'>
                   <Label htmlFor='fusion-judge-model'>{t('Judge Model')}</Label>
                   <Combobox
@@ -608,11 +615,9 @@ export function ComboMutateDialog({
             </div>
           )}
 
-          <div className='grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1'>
+          <div className='grid grid-cols-1 gap-4 pt-1 sm:grid-cols-2'>
             <div className='space-y-1.5'>
-              <Label htmlFor='combo-group'>
-                {t('Group Binding')}
-              </Label>
+              <Label htmlFor='combo-group'>{t('Group Binding')}</Label>
               {isLoadingGroups ? (
                 <Skeleton className='h-9 w-full' />
               ) : (
@@ -625,17 +630,19 @@ export function ComboMutateDialog({
                   allowCreate
                 />
               )}
-              <p className='text-xs text-muted-foreground'>
-                {t('Leave empty for all groups, or select specific groups (e.g. default, vip) to restrict access.')}
+              <p className='text-muted-foreground text-xs'>
+                {t(
+                  'Leave empty for all groups, or select specific groups (e.g. default, vip) to restrict access.'
+                )}
               </p>
             </div>
 
-            <div className='flex items-center justify-between border rounded-md p-3'>
+            <div className='flex items-center justify-between rounded-md border p-3'>
               <div className='space-y-0.5'>
                 <Label htmlFor='combo-status' className='cursor-pointer'>
                   {t('Enable Combo')}
                 </Label>
-                <p className='text-xs text-muted-foreground'>
+                <p className='text-muted-foreground text-xs'>
                   {status === 1 ? t('Active') : t('Disabled')}
                 </p>
               </div>

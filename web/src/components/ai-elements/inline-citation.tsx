@@ -283,7 +283,7 @@ export const InlineCitationSource = ({
 }: InlineCitationSourceProps) => (
   <div className={cn('space-y-1', className)} {...props}>
     {title && (
-      <h4 className='truncate text-sm leading-tight font-medium'>{title}</h4>
+      <h4 className='truncate text-sm leading-tight font-semibold'>{title}</h4>
     )}
     {url && (
       <p className='text-muted-foreground truncate text-xs break-all'>{url}</p>
